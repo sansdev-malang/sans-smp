@@ -95,6 +95,11 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::get('/absensi-murid', fn() => redirect()->route('student-attendances.index'))->name('absensi-murid');
     Route::get('/presensi-siswa', fn() => redirect()->route('student-attendances.index'))->name('presensi-siswa');
 
+    // Izin Siswa Digital (Pengajuan dari Portal Wali Murid)
+    Route::get('student-permits', [\App\Http\Controllers\StudentPermitController::class, 'index'])->name('student-permits.index');
+    Route::post('student-permits/{id}/approve', [\App\Http\Controllers\StudentPermitController::class, 'approve'])->name('student-permits.approve');
+    Route::post('student-permits/{id}/reject', [\App\Http\Controllers\StudentPermitController::class, 'reject'])->name('student-permits.reject');
+
     // Arsip Dokumen Siswa (Student Archives)
     Route::get('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'index'])->name('student-archives.index');
     Route::post('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'store'])->name('student-archives.store');
