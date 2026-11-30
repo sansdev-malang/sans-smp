@@ -103,6 +103,7 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     // Digital Pickup (Monitoring, Panggilan Speaker, dan Konfirmasi Manual)
     Route::get('digital-pickups', [\App\Http\Controllers\DigitalPickupController::class, 'index'])->name('digital-pickups.index');
     Route::post('digital-pickups', [\App\Http\Controllers\DigitalPickupController::class, 'store'])->name('digital-pickups.store');
+    Route::post('digital-pickups/quick-action', [\App\Http\Controllers\DigitalPickupController::class, 'quickAction'])->name('digital-pickups.quick-action');
     Route::post('digital-pickups/{id}/call', [\App\Http\Controllers\DigitalPickupController::class, 'call'])->name('digital-pickups.call');
     Route::post('digital-pickups/{id}/complete', [\App\Http\Controllers\DigitalPickupController::class, 'complete'])->name('digital-pickups.complete');
     Route::post('digital-pickups/{id}/update', [\App\Http\Controllers\DigitalPickupController::class, 'update'])->name('digital-pickups.update');
