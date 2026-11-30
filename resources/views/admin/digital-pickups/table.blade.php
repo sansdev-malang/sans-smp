@@ -5,7 +5,7 @@
         </div>
         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak Ada Siswa Ditemukan</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
-            Tidak ada data siswa untuk rombel {{ $selectedClassroom?->name ?? '' }} dengan filter yang dipilih saat ini.
+            Tidak ada data siswa untuk rombel {{ $selectedClassroom?->full_name ?? ($selectedClassroom?->classLevel ? ($selectedClassroom->classLevel->name . ' - ' . $selectedClassroom->name) : $selectedClassroom?->name ?? '') }} dengan filter yang dipilih saat ini.
         </p>
     </div>
 @else

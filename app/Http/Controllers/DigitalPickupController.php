@@ -40,7 +40,8 @@ class DigitalPickupController extends Controller
             $defaultClassroomId = $fromAssignment ?: $fromClassroom;
         }
 
-        $classrooms = Classroom::where('is_active', true)
+        $classrooms = Classroom::with('classLevel')
+            ->where('is_active', true)
             ->orderBy('name', 'asc')
             ->get();
 
@@ -50,16 +51,40 @@ class DigitalPickupController extends Controller
 
         $selectedClassroomId = $request->get('classroom_id', $defaultClassroomId);
         $selectedClassroom = $classrooms->firstWhere('id', $selectedClassroomId) ?? $classrooms->first();
-        $selectedDate = $request->get('date', now()->toDateString());
+        
+        // Filter Tanggal & Periode
+        $period = $request->get('period', 'today');
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+
+        if ($period === 'yesterday') {
+            $startDate = now()->subDay()->toDateString();
+            $endDate = now()->subDay()->toDateString();
+        } elseif ($period === 'this_week') {
+            $startDate = now()->startOfWeek()->toDateString();
+            $endDate = now()->endOfWeek()->toDateString();
+        } elseif ($period === 'this_month') {
+            $startDate = now()->startOfMonth()->toDateString();
+            $endDate = now()->endOfMonth()->toDateString();
+        } elseif ($period === 'custom' && $startDate && $endDate) {
+            // Rentang kustom
+        } else {
+            $period = 'today';
+            $startDate = $request->get('date', now()->toDateString());
+            $endDate = $startDate;
+        }
+
+        $selectedDate = $startDate;
         $statusFilter = $request->get('status', 'all'); // 'all', 'waiting', 'called', 'completed'
         $search = $request->get('search');
 
-        // Query seluruh siswa aktif di rombel terpilih
+        // Query seluruh siswa aktif di rombel terpilih (status 'aktif' atau 'active')
         $students = collect();
         if ($selectedClassroom) {
             $studentQuery = Student::where('classroom_id', $selectedClassroom->id)
                 ->where(function ($q) {
-                    $q->whereNull('status')->orWhere('status', 'active');
+                    $q->whereNull('status')
+                      ->orWhereIn('status', ['aktif', 'active', 'Aktif', 'Active']);
                 });
 
             if ($search) {
@@ -72,13 +97,16 @@ class DigitalPickupController extends Controller
             $students = $studentQuery->orderBy('full_name', 'asc')->get();
         }
 
-        // Ambil data jemputan hari ini untuk unit ini
-        $pickups = DigitalPickup::where('unit', $this->unit)
-            ->whereDate('pickup_date', $selectedDate)
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->student_id ? 'id_' . $item->student_id : 'nis_' . $item->nis;
-            });
+        // Ambil data jemputan pada tanggal/periode terpilih untuk unit ini
+        $pickupQuery = DigitalPickup::where('unit', $this->unit);
+        if ($startDate === $endDate) {
+            $pickupQuery->whereDate('pickup_date', $startDate);
+        } else {
+            $pickupQuery->whereBetween('pickup_date', [$startDate, $endDate]);
+        }
+        $pickups = $pickupQuery->get()->keyBy(function ($item) {
+            return $item->student_id ? 'id_' . $item->student_id : 'nis_' . $item->nis;
+        });
 
         // Gabungkan seluruh siswa di rombel dengan status penjemputan
         $studentList = $students->map(function ($st) use ($pickups) {
@@ -122,7 +150,7 @@ class DigitalPickupController extends Controller
         $speakerSetting = Setting::get('pickup_speaker_enabled', '1') === '1';
 
         if ($request->ajax() || $request->wantsJson() || $request->header('X-Live-Search')) {
-            return view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate'));
+            return view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate', 'period', 'startDate', 'endDate'));
         }
 
         return view('admin.digital-pickups.index', compact(
@@ -133,7 +161,10 @@ class DigitalPickupController extends Controller
             'selectedDate',
             'statusFilter',
             'search',
-            'speakerSetting'
+            'speakerSetting',
+            'period',
+            'startDate',
+            'endDate'
         ));
     }
 

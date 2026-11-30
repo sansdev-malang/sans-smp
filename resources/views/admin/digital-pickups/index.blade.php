@@ -275,7 +275,7 @@
                 <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-50">
                     {{ $stats['total'] ?? 0 }}
                 </div>
-                <div class="text-[10px] text-slate-400 mt-0.5">{{ $selectedClassroom?->name ?? 'Semua Rombel' }}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">{{ $selectedClassroom?->full_name ?? ($selectedClassroom?->classLevel ? ($selectedClassroom->classLevel->name . ' - ' . $selectedClassroom->name) : $selectedClassroom?->name ?? 'Semua Rombel') }}</div>
             </div>
 
             <!-- 2. Belum Dijemput / Menunggu -->
@@ -325,7 +325,7 @@
                 
                 <div class="flex flex-wrap items-center gap-2 flex-1">
                     <!-- PILIH ROMBEL / KELAS -->
-                    <div class="w-full sm:w-56">
+                    <div class="w-full sm:w-60">
                         <label for="classroom_id" class="sr-only">Pilih Rombel / Kelas</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
@@ -335,18 +335,40 @@
                                 class="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 cursor-pointer">
                                 @foreach($classrooms as $c)
                                     <option value="{{ $c->id }}" {{ ($selectedClassroom?->id == $c->id) ? 'selected' : '' }}>
-                                        Rombel {{ $c->name }}
+                                        Rombel {{ $c->full_name ?? ($c->classLevel ? ($c->classLevel->name . ' - ' . $c->name) : $c->name) }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                     </div>
 
-                    <!-- TANGGAL PENJEMPUTAN -->
-                    <div class="w-full sm:w-44">
-                        <input type="date" name="date" value="{{ $selectedDate }}" onchange="document.getElementById('filter-pickup-form').submit()"
+                    <!-- DROPDOWN PERIODE / PRESET -->
+                    <div class="w-full sm:w-36">
+                        <select name="period" onchange="document.getElementById('filter-pickup-form').submit()"
                             class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                            <option value="today" {{ $period === 'today' ? 'selected' : '' }}>📅 Hari Ini</option>
+                            <option value="yesterday" {{ $period === 'yesterday' ? 'selected' : '' }}>Kemarin</option>
+                            <option value="this_week" {{ $period === 'this_week' ? 'selected' : '' }}>Pekan Ini</option>
+                            <option value="this_month" {{ $period === 'this_month' ? 'selected' : '' }}>Bulan Ini</option>
+                            <option value="custom" {{ $period === 'custom' ? 'selected' : '' }}>Rentang Kustom</option>
+                        </select>
                     </div>
+
+                    <!-- TANGGAL / RENTANG PERIODE -->
+                    @if($period === 'custom')
+                        <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                            <input type="date" name="start_date" value="{{ $startDate }}"
+                                class="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            <span class="text-xs text-slate-400">s/d</span>
+                            <input type="date" name="end_date" value="{{ $endDate }}" onchange="document.getElementById('filter-pickup-form').submit()"
+                                class="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        </div>
+                    @else
+                        <div class="w-full sm:w-40">
+                            <input type="date" name="date" value="{{ $startDate }}" onchange="document.getElementById('filter-pickup-form').submit()"
+                                class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                        </div>
+                    @endif
 
                     <!-- FILTER STATUS TABS -->
                     <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/60 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-xs">
