@@ -235,6 +235,85 @@ class DigitalPickupController extends Controller
     }
 
     /**
+     * Ubah / Edit Data Penjemputan (Metode, Penjemput, Nopol, Waktu, Catatan)
+     */
+    public function update(Request $request, $id)
+    {
+        $pickup = DigitalPickup::findOrFail($id);
+
+        $validated = $request->validate([
+            'pickup_method' => 'required|in:self,ojol,shuttle,other',
+            'picker_name' => 'nullable|string|max:150',
+            'vehicle_plate' => 'nullable|string|max:50',
+            'notes' => 'nullable|string|max:500',
+            'pickup_time_limit' => 'nullable|string|max:10',
+            'status' => 'nullable|in:pending,called,completed,cancelled',
+        ]);
+
+        $pickup->update([
+            'pickup_method' => $validated['pickup_method'],
+            'picker_name' => $validated['picker_name'],
+            'vehicle_plate' => $validated['vehicle_plate'] ? strtoupper($validated['vehicle_plate']) : null,
+            'notes' => $validated['notes'],
+            'pickup_time_limit' => $validated['pickup_time_limit'] ?: $pickup->pickup_time_limit,
+            'status' => $validated['status'] ?? $pickup->status,
+        ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Data penjemputan siswa berhasil diperbarui.',
+                'pickup' => $pickup,
+            ]);
+        }
+
+        return redirect()->route('digital-pickups.index')->with('success', 'Data penjemputan berhasil diperbarui.');
+    }
+
+    /**
+     * Reset Status ke Menunggu / Batalkan Selesai (Mengatasi Salah Pencet)
+     */
+    public function resetStatus(Request $request, $id): JsonResponse
+    {
+        $pickup = DigitalPickup::findOrFail($id);
+        $targetStatus = $request->input('target_status', 'pending');
+
+        $pickup->update([
+            'status' => $targetStatus,
+            'completed_at' => $targetStatus === 'completed' ? now() : null,
+            'confirmed_by' => $targetStatus === 'completed' ? (auth()->user()->name ?? 'Petugas') : null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Status penjemputan siswa {$pickup->student_name} berhasil diubah ke {$pickup->status_label}.",
+            'status' => $pickup->status,
+            'status_label' => $pickup->status_label,
+        ]);
+    }
+
+    /**
+     * Batalkan Permohonan Penjemputan
+     */
+    public function cancel(Request $request, $id): JsonResponse
+    {
+        $pickup = DigitalPickup::findOrFail($id);
+        $cancelerName = auth()->user()->name ?? 'Petugas Piket';
+
+        $pickup->update([
+            'status' => 'cancelled',
+            'notes' => ($pickup->notes ? $pickup->notes . ' | ' : '') . 'Dibatalkan oleh ' . $cancelerName . ' pada ' . now()->format('H:i') . ' WIB',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Permohonan penjemputan siswa {$pickup->student_name} telah dibatalkan.",
+            'status' => $pickup->status,
+            'status_label' => $pickup->status_label,
+        ]);
+    }
+
+    /**
      * Simpan pengaturan default speaker unit
      */
     public function toggleSpeaker(Request $request): JsonResponse

@@ -6,6 +6,18 @@
         autoRefresh: true,
         refreshInterval: null,
         isAddModalOpen: false,
+        isEditModalOpen: false,
+        editForm: {
+            id: null,
+            student_name: '',
+            classroom: '',
+            pickup_method: 'self',
+            picker_name: '',
+            vehicle_plate: '',
+            notes: '',
+            pickup_time_limit: '',
+            status: 'pending',
+        },
         isCalling: false,
         toastMessage: '',
         showToast: false,
@@ -176,6 +188,99 @@
             .catch(err => {
                 console.error(err);
                 this.triggerToast('❌ Gagal mengonfirmasi penjemputan.');
+            });
+        },
+
+        // Buka Modal Edit
+        openEdit(p) {
+            this.editForm = {
+                id: p.id,
+                student_name: p.student_name,
+                classroom: p.classroom,
+                pickup_method: p.pickup_method,
+                picker_name: p.picker_name || '',
+                vehicle_plate: p.vehicle_plate || '',
+                notes: p.notes || '',
+                pickup_time_limit: p.pickup_time_limit || '',
+                status: p.status,
+            };
+            this.isEditModalOpen = true;
+        },
+
+        // Simpan Perubahan Data Penjemputan
+        submitUpdate() {
+            fetch(`/digital-pickups/${this.editForm.id}/update`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                },
+                body: JSON.stringify(this.editForm)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.isEditModalOpen = false;
+                    this.triggerToast('✓ Data penjemputan berhasil diperbarui.');
+                    this.reloadTable(false);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                this.triggerToast('❌ Gagal memperbarui data.');
+            });
+        },
+
+        // Kembalikan Status (Reset Status jika Salah Pencet Panggil atau Selesai)
+        resetStatus(pickupId, targetStatus, studentName) {
+            const label = targetStatus === 'pending' ? 'Menunggu' : (targetStatus === 'called' ? 'Dipanggil' : targetStatus);
+            if (!confirm(`Kembalikan status siswa ${studentName} ke "${label}"? (Mengatasi salah pencet)`)) return;
+
+            fetch(`/digital-pickups/${pickupId}/reset-status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                },
+                body: JSON.stringify({ target_status: targetStatus })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.triggerToast(`✓ Status ${studentName} dikembalikan ke ${label}.`);
+                    this.reloadTable(false);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                this.triggerToast('❌ Gagal mengembalikan status.');
+            });
+        },
+
+        // Batalkan Permohonan Penjemputan
+        cancelPickup(pickupId, studentName) {
+            if (!confirm(`Batalkan permohonan penjemputan untuk siswa ${studentName}?`)) return;
+
+            fetch(`/digital-pickups/${pickupId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.triggerToast(`✓ Permohonan penjemputan ${studentName} telah dibatalkan.`);
+                    this.reloadTable(false);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                this.triggerToast('❌ Gagal membatalkan penjemputan.');
             });
         },
 
@@ -508,6 +613,94 @@
                         <button type="submit"
                             class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">
                             Simpan & Panggil
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL UBAH / EDIT DATA PENJEMPUTAN (MENGATASI SALAH INPUT) -->
+        <div x-show="isEditModalOpen" x-cloak
+            class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4 text-left"
+                @click.away="isEditModalOpen = false">
+                
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-50">Koreksi / Ubah Data Penjemputan</h3>
+                            <p class="text-[11px] text-slate-500" x-text="editForm.student_name + ' (' + editForm.classroom + ')'"></p>
+                        </div>
+                    </div>
+                    <button @click="isEditModalOpen = false" class="text-slate-400 hover:text-slate-600">&times;</button>
+                </div>
+
+                <form @submit.prevent="submitUpdate" class="space-y-3.5">
+                    <!-- Metode Penjemputan -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Metode Penjemputan</label>
+                        <select x-model="editForm.pickup_method"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                            <option value="self">Dijemput Sendiri</option>
+                            <option value="ojol">Ojek Online (Gojek / Grab / Maxim)</option>
+                            <option value="shuttle">Antar Jemput Langganan</option>
+                            <option value="other">Lainnya (Keluarga/Tetangga)</option>
+                        </select>
+                    </div>
+
+                    <!-- Nama Penjemput & Plat Nomor -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Penjemput / Driver</label>
+                            <input type="text" x-model="editForm.picker_name" placeholder="cth: Pak Budi"
+                                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Plat Kendaraan</label>
+                            <input type="text" x-model="editForm.vehicle_plate" placeholder="cth: N 1234 AB"
+                                class="w-full px-3 py-2 text-xs uppercase font-mono tracking-wider rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Batas Waktu & Status -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batas Jam Tiba (WIB)</label>
+                            <input type="time" x-model="editForm.pickup_time_limit"
+                                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Penjemputan</label>
+                            <select x-model="editForm.status"
+                                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                                <option value="pending">Menunggu Penjemput</option>
+                                <option value="called">Sedang Dipanggil (Speaker)</option>
+                                <option value="completed">Selesai Dijemput</option>
+                                <option value="cancelled">Dibatalkan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Catatan Tambahan -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Khusus</label>
+                        <input type="text" x-model="editForm.notes" placeholder="cth: Menunggu di gazebo depan"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" @click="isEditModalOpen = false"
+                            class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs">
+                            Simpan Perubahan
                         </button>
                     </div>
                 </form>

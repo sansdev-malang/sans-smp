@@ -105,6 +105,9 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::post('digital-pickups', [\App\Http\Controllers\DigitalPickupController::class, 'store'])->name('digital-pickups.store');
     Route::post('digital-pickups/{id}/call', [\App\Http\Controllers\DigitalPickupController::class, 'call'])->name('digital-pickups.call');
     Route::post('digital-pickups/{id}/complete', [\App\Http\Controllers\DigitalPickupController::class, 'complete'])->name('digital-pickups.complete');
+    Route::post('digital-pickups/{id}/update', [\App\Http\Controllers\DigitalPickupController::class, 'update'])->name('digital-pickups.update');
+    Route::post('digital-pickups/{id}/reset-status', [\App\Http\Controllers\DigitalPickupController::class, 'resetStatus'])->name('digital-pickups.reset-status');
+    Route::post('digital-pickups/{id}/cancel', [\App\Http\Controllers\DigitalPickupController::class, 'cancel'])->name('digital-pickups.cancel');
     Route::post('digital-pickups/toggle-speaker', [\App\Http\Controllers\DigitalPickupController::class, 'toggleSpeaker'])->name('digital-pickups.toggle-speaker');
 
     // Arsip Dokumen Siswa (Student Archives)

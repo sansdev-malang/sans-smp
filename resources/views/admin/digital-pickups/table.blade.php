@@ -149,7 +149,7 @@
                             @endif
                         </td>
 
-                        <!-- 6. Aksi Cepat (1-Klik Tanpa Scan Barcode) -->
+                        <!-- 6. Aksi Cepat & Opsi Koreksi (1-Klik Tanpa Scan Barcode) -->
                         <td class="px-4 py-3.5 text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-1.5">
                                 @if($p->status !== 'completed' && $p->status !== 'cancelled')
@@ -168,11 +168,43 @@
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                         <span>Selesai</span>
                                     </button>
-                                @else
-                                    <span class="text-[11px] text-slate-400 flex items-center gap-1 justify-end">
+
+                                    @if($p->status === 'called')
+                                        <!-- TOMBOL RESET JIKA SALAH PENCET PANGGIL -->
+                                        <button type="button" @click="resetStatus({{ $p->id }}, 'pending', '{{ addslashes($p->student_name) }}')"
+                                            title="Salah Panggil? Kembalikan status ke Menunggu"
+                                            class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-amber-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    @endif
+                                @elseif($p->status === 'completed')
+                                    <span class="text-[11px] text-slate-400 flex items-center gap-1">
                                         <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-500"></i>
                                         <span>{{ $p->confirmed_by ?? 'Terkonfirmasi' }}</span>
                                     </span>
+
+                                    <!-- TOMBOL BATAL SELESAI (KOREKSI JIKA SALAH KLIK SELESAI) -->
+                                    <button type="button" @click="resetStatus({{ $p->id }}, 'pending', '{{ addslashes($p->student_name) }}')"
+                                        title="Salah klik selesai? Kembalikan ke antrean menunggu"
+                                        class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                @endif
+
+                                <!-- TOMBOL EDIT DATA PENJEMPUTAN -->
+                                <button type="button" @click="openEdit({{ json_encode($p) }})"
+                                    title="Ubah data penjemput / nopol / jam / catatan"
+                                    class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                </button>
+
+                                @if($p->status !== 'cancelled')
+                                    <!-- TOMBOL BATALKAN PERMOHONAN -->
+                                    <button type="button" @click="cancelPickup({{ $p->id }}, '{{ addslashes($p->student_name) }}')"
+                                        title="Batalkan penjemputan"
+                                        class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
                                 @endif
                             </div>
                         </td>
@@ -248,21 +280,58 @@
                 </div>
 
                 <!-- Mobile Action Buttons -->
-                @if($p->status !== 'completed' && $p->status !== 'cancelled')
-                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                        <button type="button" @click="callStudent({{ $p->id }})"
-                            class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs active:scale-95">
-                            <i data-lucide="volume-2" class="w-4 h-4"></i>
-                            <span>{{ $p->status === 'called' ? 'PANGGIL ULANG' : 'PANGGIL' }}</span>
-                        </button>
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    @if($p->status !== 'completed' && $p->status !== 'cancelled')
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" @click="callStudent({{ $p->id }})"
+                                class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs active:scale-95">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                <span>{{ $p->status === 'called' ? 'PANGGIL ULANG' : 'PANGGIL' }}</span>
+                            </button>
 
-                        <button type="button" @click="completePickup({{ $p->id }}, '{{ addslashes($p->student_name) }}')"
-                            class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95">
-                            <i data-lucide="check" class="w-4 h-4"></i>
-                            <span>SELESAI</span>
-                        </button>
+                            <button type="button" @click="completePickup({{ $p->id }}, '{{ addslashes($p->student_name) }}')"
+                                class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs active:scale-95">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                <span>SELESAI</span>
+                            </button>
+                        </div>
+                    @endif
+
+                    <!-- Auxiliary Action Buttons (Koreksi / Edit / Reset) -->
+                    <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+                        <div class="flex items-center gap-1.5">
+                            @if($p->status === 'called')
+                                <button type="button" @click="resetStatus({{ $p->id }}, 'pending', '{{ addslashes($p->student_name) }}')"
+                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline">
+                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                    <span>Reset ke Menunggu</span>
+                                </button>
+                            @elseif($p->status === 'completed')
+                                <button type="button" @click="resetStatus({{ $p->id }}, 'pending', '{{ addslashes($p->student_name) }}')"
+                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline">
+                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                    <span>Batal Selesai (Reset)</span>
+                                </button>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center gap-2 ml-auto">
+                            <button type="button" @click="openEdit({{ json_encode($p) }})"
+                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline">
+                                <i data-lucide="edit-3" class="w-3 h-3"></i>
+                                <span>Edit</span>
+                            </button>
+
+                            @if($p->status !== 'cancelled')
+                                <button type="button" @click="cancelPickup({{ $p->id }}, '{{ addslashes($p->student_name) }}')"
+                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                    <span>Batalkan</span>
+                                </button>
+                            @endif
+                        </div>
                     </div>
-                @endif
+                </div>
             </div>
         @endforeach
     </div>
