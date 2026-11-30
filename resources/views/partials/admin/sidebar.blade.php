@@ -191,7 +191,7 @@
              ========================================== -->
         @php
             $isStudentActive = Request::routeIs(
-                'students.*', 'student-attendances.*', 'alumni.*', 
+                'students.*', 'student-attendances.*', 'student-permits.*', 'digital-pickups.*', 'alumni.*', 
                 'student-archives.*', 'spmb.candidates.*'
             );
         @endphp
@@ -230,15 +230,34 @@
                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('student-attendances.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
                     <span>Absensi Siswa</span>
                 </a>
-                <a href="{{ route('student-permits.index') }}"
-                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('student-permits.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
-                    <span>Izin Siswa (Digital)</span>
-                </a>
-
                 <!-- 3b. Izin Siswa Digital -->
                 <a href="{{ route('student-permits.index') }}"
                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('student-permits.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
                     <span>Izin Siswa (Digital)</span>
+                </a>
+                <a href="{{ route('digital-pickups.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('digital-pickups.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span>Digital Pickup</span>
+                </a>
+
+                <!-- 3c. Digital Pickup (Penjemputan Siswa) -->
+                <a href="{{ route('digital-pickups.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('digital-pickups.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span class="flex items-center gap-1.5">
+                        <span>Digital Pickup</span>
+                    </span>
+                    @php
+                        $activePickupCount = \Illuminate\Support\Facades\Cache::remember('active_pickups_smp', 10, function() {
+                            try {
+                                return \App\Models\DigitalPickup::where('unit', 'smp')->whereDate('pickup_date', today())->whereIn('status', ['pending', 'called'])->count();
+                            } catch (\Throwable $e) { return 0; }
+                        });
+                    @endphp
+                    @if($activePickupCount > 0)
+                        <span class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-500 text-white animate-pulse">
+                            {{ $activePickupCount }}
+                        </span>
+                    @endif
                 </a>
 
                 <!-- 4. Buku Induk Alumni -->
@@ -428,6 +447,10 @@
                 <a href="{{ route('student-permits.index') }}"
                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('student-permits.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
                     <span>Izin Siswa (Digital)</span>
+                </a>
+                <a href="{{ route('digital-pickups.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('digital-pickups.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span>Digital Pickup</span>
                 </a>
 
                 <a href="{{ route('teacher-documents.index') }}"

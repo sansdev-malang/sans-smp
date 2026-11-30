@@ -44,6 +44,8 @@
                     'classrooms.index' => 'Rombongan Belajar',
                     'students.index' => 'Data Siswa',
                     'student-attendances.index' => 'Absensi Siswa',
+                    'student-permits.index' => 'Izin Siswa Digital',
+                    'digital-pickups.index' => 'Digital Pickup',
                     'student-archives.index' => 'Arsip Siswa',
                     'teacher-documents.index' => 'Berkas Guru',
                     'promotions.index' => 'Kenaikan & Kelulusan',
