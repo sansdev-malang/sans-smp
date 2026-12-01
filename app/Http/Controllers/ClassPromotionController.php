@@ -231,6 +231,8 @@ class ClassPromotionController extends Controller
 
             DB::commit();
 
+            $this->syncStudentsToParentPortal(collect($request->students)->pluck('student_id')->all());
+
             $message = "Proses berhasil! {$promotedCount} siswa naik kelas";
             if ($stayedCount > 0) $message .= ", {$stayedCount} siswa tinggal kelas";
             if ($transferredCount > 0) $message .= ", {$transferredCount} siswa mutasi keluar";
@@ -297,6 +299,8 @@ class ClassPromotionController extends Controller
 
             DB::commit();
 
+            $this->syncStudentsToParentPortal(collect($request->students)->pluck('student_id')->all(), now()->toDateTimeString());
+
             return response()->json([
                 'success' => true,
                 'message' => "Proses kelulusan selesai! {$graduatedCount} siswa rombel {$classroom->name} berhasil diluluskan (Tahun Ajaran {$gradYearString}).",
@@ -307,6 +311,68 @@ class ClassPromotionController extends Controller
                 'success' => false,
                 'message' => 'Gagal memproses kelulusan: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Sinkronisasi instan perubahan kenaikan kelas / kelulusan ke Portal Wali Murid (sans_parent).
+     */
+    private function syncStudentsToParentPortal(array $studentIds, ?string $graduatedAt = null): void
+    {
+        if (empty($studentIds)) {
+            return;
+        }
+
+        try {
+            $students = Student::whereIn('id', $studentIds)->get();
+            $classrooms = DB::table('classrooms')->select('id', 'code', 'name')->get()->keyBy('id');
+            $academicYearNames = DB::table('academic_years')->pluck('name', 'id');
+
+            foreach ($students as $student) {
+                if (empty($student->nis)) {
+                    continue;
+                }
+
+                $cls = $student->classroom_id ? ($classrooms[$student->classroom_id] ?? null) : null;
+                $formattedClassroom = null;
+                if ($cls) {
+                    $code = trim((string) ($cls->code ?? ''));
+                    $name = trim((string) ($cls->name ?? ''));
+                    $formattedClassroom = ($code !== '' && $name !== '' && stripos($name, $code) === false)
+                        ? "{$code} {$name}"
+                        : ($name ?: $code);
+                }
+
+                $rawStatus = strtolower(trim((string) $student->status));
+                $normalizedStatus = match (true) {
+                    in_array($rawStatus, ['lulus', 'graduated', 'alumni'], true) => 'graduated',
+                    in_array($rawStatus, ['mutasi', 'mutasi_keluar', 'keluar', 'drop_out', 'nonaktif', 'non_aktif'], true) => 'moved',
+                    default => 'active',
+                };
+
+                $payload = [
+                    'classroom' => $formattedClassroom,
+                    'academic_year' => $student->academic_year_id ? ($academicYearNames[$student->academic_year_id] ?? null) : null,
+                    'status' => $normalizedStatus,
+                    'graduation_year' => $student->graduation_year,
+                    'diploma_number' => $student->diploma_number,
+                    'continued_school' => $student->continued_school,
+                    'updated_at' => now(),
+                ];
+
+                if ($normalizedStatus === 'graduated') {
+                    $payload['graduated_at'] = $graduatedAt ?: now();
+                } elseif ($normalizedStatus === 'active') {
+                    $payload['graduated_at'] = null;
+                }
+
+                DB::connection('sans_parent')->table('students')
+                    ->where('unit', 'smp')
+                    ->where('nis', $student->nis)
+                    ->update(array_filter($payload, fn ($val, $key) => $val !== null || ($key === 'graduated_at' && $normalizedStatus === 'active'), ARRAY_FILTER_USE_BOTH));
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 }

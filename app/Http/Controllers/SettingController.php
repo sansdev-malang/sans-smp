@@ -91,6 +91,36 @@ class SettingController extends Controller
         // Sync PWA icons and manifest.json with current app logo and name
         $this->syncPwaIconsAndManifest();
 
+        // Sinkronisasi 2-arah Logo & Profil Sekolah ke Portal Wali Murid (sans_parent)
+        try {
+            $currentLogo = Setting::get('app_logo');
+            if ($request->hasFile('app_logo') && $currentLogo && Storage::disk('public')->exists($currentLogo)) {
+                $destRoot = base_path('../sans-parent/storage/app/public');
+                if (is_dir($destRoot)) {
+                    $destPath = $destRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($currentLogo, '/'));
+                    if (! is_dir(dirname($destPath))) {
+                        @mkdir(dirname($destPath), 0775, true);
+                    }
+                    @copy(Storage::disk('public')->path($currentLogo), $destPath);
+                }
+            }
+
+            $portalPayload = array_filter([
+                'name' => $request->input('unit_name'),
+                'address' => $request->input('app_address'),
+                'phone' => $request->input('app_phone'),
+                'email' => $request->input('app_email'),
+                'logo_url' => $currentLogo ? ('/storage/' . ltrim($currentLogo, '/')) : null,
+                'updated_at' => now(),
+            ], fn ($v) => $v !== null && $v !== '');
+
+            \Illuminate\Support\Facades\DB::connection('sans_parent')->table('school_units')
+                ->where('slug', 'smp')
+                ->update($portalPayload);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()->back()->with('success', 'Pengaturan sistem berhasil diperbarui!');
     }
 
