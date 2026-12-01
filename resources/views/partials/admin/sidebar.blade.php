@@ -191,7 +191,7 @@
              ========================================== -->
         @php
             $isStudentActive = Request::routeIs(
-                'students.*', 'student-attendances.*', 'student-permits.*', 'digital-pickups.*', 'alumni.*', 
+                'students.*', 'student-attendances.*', 'student-permits.*', 'digital-pickups.*', 'parent-announcements.*', 'alumni.*', 
                 'student-archives.*', 'spmb.candidates.*'
             );
         @endphp
@@ -254,6 +254,12 @@
                             {{ $activePickupCount }}
                         </span>
                     @endif
+                </a>
+
+                <!-- 3d. Pengumuman Wali Murid -->
+                <a href="{{ route('parent-announcements.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('parent-announcements.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span>Pengumuman Wali</span>
                 </a>
 
                 <!-- 4. Buku Induk Alumni -->

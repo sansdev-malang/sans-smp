@@ -46,6 +46,7 @@
                     'student-attendances.index' => 'Absensi Siswa',
                     'student-permits.index' => 'Izin Siswa Digital',
                     'digital-pickups.index' => 'Digital Pickup',
+                    'parent-announcements.index' => 'Pengumuman Wali Murid',
                     'student-archives.index' => 'Arsip Siswa',
                     'teacher-documents.index' => 'Berkas Guru',
                     'promotions.index' => 'Kenaikan & Kelulusan',

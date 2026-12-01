@@ -105,12 +105,15 @@ class DigitalPickupController extends Controller
             $pickupQuery->whereBetween('pickup_date', [$startDate, $endDate]);
         }
         $pickups = $pickupQuery->get()->keyBy(function ($item) {
-            return $item->student_id ? 'id_' . $item->student_id : 'nis_' . $item->nis;
+            return (!empty($item->nis) && $item->nis !== '-') ? 'nis_' . trim($item->nis) : 'id_' . $item->student_id;
         });
 
         // Gabungkan seluruh siswa di rombel dengan status penjemputan
         $studentList = $students->map(function ($st) use ($pickups) {
-            $p = $pickups->get('id_' . $st->id) ?? $pickups->get('nis_' . $st->nis);
+            $p = (!empty($st->nis) && $st->nis !== '-') ? $pickups->get('nis_' . trim($st->nis)) : null;
+            if (!$p) {
+                $p = $pickups->get('id_' . $st->id);
+            }
             return (object) [
                 'student' => $st,
                 'pickup' => $p,
@@ -150,7 +153,10 @@ class DigitalPickupController extends Controller
         $speakerSetting = Setting::get('pickup_speaker_enabled', '1') === '1';
 
         if ($request->ajax() || $request->wantsJson() || $request->header('X-Live-Search')) {
-            return view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate', 'period', 'startDate', 'endDate'));
+            return response()->json([
+                'table_html' => view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate', 'period', 'startDate', 'endDate'))->render(),
+                'stats' => $stats,
+            ]);
         }
 
         return view('admin.digital-pickups.index', compact(
@@ -193,7 +199,13 @@ class DigitalPickupController extends Controller
 
         if (!$pickup) {
             $pickup = DigitalPickup::where('unit', $this->unit)
-                ->where('student_id', $student->id)
+                ->where(function ($q) use ($student) {
+                    if (!empty($student->nis) && $student->nis !== '-') {
+                        $q->where('nis', $student->nis);
+                    } else {
+                        $q->where('student_id', $student->id);
+                    }
+                })
                 ->whereDate('pickup_date', $selectedDate)
                 ->first();
         }
@@ -223,16 +235,7 @@ class DigitalPickupController extends Controller
                 'call_count' => ($pickup->call_count ?? 0) + 1,
             ]);
 
-            $penjemputInfo = '';
-            if ($pickup->pickup_method === 'ojol') {
-                $penjemputInfo = 'Ojek Online ' . ($pickup->picker_name ?: '') . ($pickup->vehicle_plate ? ' dengan plat nomor ' . $pickup->vehicle_plate : '');
-            } elseif ($pickup->picker_name) {
-                $penjemputInfo = 'penjemput atas nama ' . $pickup->picker_name;
-            } else {
-                $penjemputInfo = 'penjemput';
-            }
-
-            $speechText = "Panggilan penjemputan. Kepada siswa {$pickup->student_name}, kelas {$pickup->classroom}. {$penjemputInfo} telah tiba di gerbang sekolah. Silakan menuju gerbang penjemputan. Terima kasih.";
+            $speechText = $this->generateSpeechText($pickup);
 
             return response()->json([
                 'success' => true,
@@ -259,16 +262,32 @@ class DigitalPickupController extends Controller
         }
 
         if ($action === 'reset') {
-            // Mengatasi salah klik panggil atau salah klik selesai
+            // Jika record dibuat otomatis oleh petugas piket di sekolah (bukan pengajuan wali murid dari portal)
+            // maka hapus permohonan tersebut agar status siswa di tabel kembali bersih ke "Belum Dijemput" (unrecorded)
+            if (empty($pickup->user_id) && empty($pickup->parent_phone)) {
+                $studentName = $pickup->student_name;
+                $pickup->delete();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Status {$studentName} dikembalikan ke Belum Dijemput.",
+                    'status' => 'unrecorded',
+                ]);
+            }
+
+            // Jika diajukan resmi oleh wali murid via portal SANS Parent, kembalikan status ke 'pending'
             $pickup->update([
                 'status' => 'pending',
+                'called_at' => null,
+                'called_by' => null,
+                'call_count' => 0,
                 'completed_at' => null,
                 'confirmed_by' => null,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => "Status {$pickup->student_name} dikembalikan ke Belum Dijemput.",
+                'message' => "Status penjemputan {$pickup->student_name} dikembalikan ke Belum Dijemput.",
                 'pickup_id' => $pickup->id,
                 'status' => 'pending',
             ]);
@@ -305,16 +324,7 @@ class DigitalPickupController extends Controller
             'call_count' => ($pickup->call_count ?? 0) + 1,
         ]);
 
-        $penjemputInfo = '';
-        if ($pickup->pickup_method === 'ojol') {
-            $penjemputInfo = 'Ojek Online ' . ($pickup->picker_name ?: '') . ($pickup->vehicle_plate ? ' dengan plat ' . $pickup->vehicle_plate : '');
-        } elseif ($pickup->picker_name) {
-            $penjemputInfo = 'penjemput atas nama ' . $pickup->picker_name;
-        } else {
-            $penjemputInfo = 'penjemput';
-        }
-
-        $speechText = "Panggilan penjemputan. Kepada siswa {$pickup->student_name}, kelas {$pickup->classroom}. {$penjemputInfo} telah tiba di gerbang sekolah. Silakan menuju gerbang penjemputan. Terima kasih.";
+        $speechText = $this->generateSpeechText($pickup);
 
         return response()->json([
             'success' => true,
@@ -394,5 +404,45 @@ class DigitalPickupController extends Controller
             'speaker_enabled' => $enabled,
             'message' => $enabled ? 'Fitur pemanggilan speaker diaktifkan.' : 'Mode Hening diaktifkan (tanpa suara speaker).',
         ]);
+    }
+
+    /**
+     * Membersihkan nama dari gelar akademik, tanda petik/apostrof, dan singkatan agar TTS membaca lancar tanpa mengeja
+     */
+    protected function cleanNameForSpeech(?string $name): string
+    {
+        if (empty($name)) {
+            return '';
+        }
+        // 1. Hapus gelar akademik di belakang koma (misal: ", St., Mm", ", S.Pd", ", M.Kom", dll)
+        $clean = preg_replace('/,.*$/', '', $name);
+        // 2. Hilangkan tanda petik/apostrof agar tidak dieja huruf per huruf (Rifa'i -> Rifai)
+        $clean = str_replace(["'", '’', '`'], '', $clean);
+        // 3. Hapus titik singkatan nama (misal: "M." -> "M ", "Muh." -> "Muh ")
+        $clean = preg_replace('/\.(\s+|$)/', ' ', $clean);
+        // 4. Normalisasi spasi
+        return trim(preg_replace('/\s+/', ' ', $clean));
+    }
+
+    /**
+     * Susun teks panggilan audio ramah TTS dengan lokasi resmi "area penjemputan"
+     */
+    protected function generateSpeechText(DigitalPickup $pickup): string
+    {
+        $cleanStudentName = $this->cleanNameForSpeech($pickup->student_name);
+        $cleanPickerName = $this->cleanNameForSpeech($pickup->picker_name);
+        $cleanClassroom = str_replace(['Rombel', 'rombel'], '', $pickup->classroom);
+        $cleanClassroom = trim(preg_replace('/\s+/', ' ', $cleanClassroom));
+
+        $penjemputInfo = '';
+        if ($pickup->pickup_method === 'ojol') {
+            $penjemputInfo = 'Ojek Online ' . ($cleanPickerName ?: '') . ($pickup->vehicle_plate ? ' dengan plat nomor ' . $pickup->vehicle_plate : '');
+        } elseif ($cleanPickerName) {
+            $penjemputInfo = 'penjemput atas nama ' . $cleanPickerName;
+        } else {
+            $penjemputInfo = 'penjemput';
+        }
+
+        return "Panggilan penjemputan. Kepada ananda {$cleanStudentName}, kelas {$cleanClassroom}. {$penjemputInfo} telah tiba di area penjemputan. Silakan menuju ke area penjemputan. Terima kasih.";
     }
 }

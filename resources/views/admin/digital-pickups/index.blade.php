@@ -84,10 +84,15 @@
                 setTimeout(() => {
                     if ('speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
-                        const utterance = new SpeechSynthesisUtterance(text);
+                        let cleanText = text
+                            .replace(/['’`]/g, '')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+
+                        const utterance = new SpeechSynthesisUtterance(cleanText);
                         utterance.lang = 'id-ID';
-                        utterance.rate = 0.95;
-                        utterance.pitch = 1.05;
+                        utterance.rate = 0.9;
+                        utterance.pitch = 1.0;
                         const voices = window.speechSynthesis.getVoices();
                         const idVoice = voices.find(v => v.lang.startsWith('id') || v.lang === 'id_ID');
                         if (idVoice) utterance.voice = idVoice;
@@ -106,17 +111,39 @@
             },
 
             triggerAction(action, studentId, pickupId, studentName) {
+                const perform = () => {
+                    this.executeQuickAction(action, studentId, pickupId, studentName);
+                };
+
                 if (action === 'complete') {
-                    if (!confirm('Konfirmasi bahwa siswa ' + studentName + ' telah selesai dijemput?')) return;
+                    const msg = 'Konfirmasi bahwa siswa ' + studentName + ' telah selesai dijemput?';
+                    if (typeof window.showGlobalConfirmModal === 'function') {
+                        window.showGlobalConfirmModal(msg, perform, false);
+                        return;
+                    }
+                    if (!window.confirm(msg)) return;
                 } else if (action === 'reset') {
-                    if (!confirm('Kembalikan status siswa ' + studentName + ' ke Belum Dijemput? (Mengatasi salah pencet)')) return;
+                    const msg = 'Kembalikan status siswa ' + studentName + ' ke Belum Dijemput? (Mengatasi salah pencet)';
+                    if (typeof window.showGlobalConfirmModal === 'function') {
+                        window.showGlobalConfirmModal(msg, perform, false);
+                        return;
+                    }
+                    if (!window.confirm(msg)) return;
                 }
+
+                perform();
+            },
+
+            executeQuickAction(action, studentId, pickupId, studentName) {
+                const dateInput = document.querySelector('input[name=date]');
+                const startDateInput = document.querySelector('input[name=start_date]');
+                const selectedDateVal = dateInput ? dateInput.value : (startDateInput ? startDateInput.value : null);
 
                 const payload = {
                     action: action,
                     student_id: studentId,
                     pickup_id: pickupId,
-                    date: document.querySelector('input[name=date]') ? document.querySelector('input[name=date]').value : null,
+                    date: selectedDateVal,
                 };
 
                 fetch('{{ route('digital-pickups.quick-action') }}', {
@@ -130,6 +157,9 @@
                 })
                 .then(res => res.json())
                 .then(data => {
+                    if (typeof NProgress !== 'undefined') {
+                        NProgress.done();
+                    }
                     if (data.success) {
                         if (action === 'call' && this.speakerEnabled && data.speech_text) {
                             this.speakText(data.speech_text);
@@ -141,6 +171,9 @@
                     }
                 })
                 .catch(err => {
+                    if (typeof NProgress !== 'undefined') {
+                        NProgress.done();
+                    }
                     console.error(err);
                     this.triggerToast('❌ Terjadi kesalahan koneksi.');
                 });
@@ -155,28 +188,47 @@
                 fetch(`${window.location.pathname}?${params.toString()}`, {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'text/html'
+                        'Accept': 'application/json'
                     }
                 })
-                .then(res => res.text())
-                .then(html => {
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    const newTable = doc.getElementById('pickup-table-container');
-                    const currentTable = document.getElementById('pickup-table-container');
-                    if (newTable && currentTable) {
-                        currentTable.innerHTML = newTable.innerHTML;
-                        if (window.lucide) lucide.createIcons({ root: currentTable });
-                    }
-
-                    const newStats = doc.getElementById('pickup-stats-container');
-                    const currentStats = document.getElementById('pickup-stats-container');
-                    if (newStats && currentStats) {
-                        currentStats.innerHTML = newStats.innerHTML;
-                        if (window.lucide) lucide.createIcons({ root: currentStats });
+                .then(res => {
+                    const contentType = res.headers.get('content-type') || '';
+                    if (contentType.includes('application/json')) {
+                        return res.json().then(data => {
+                            if (data.table_html) {
+                                const currentTable = document.getElementById('pickup-table-container');
+                                if (currentTable) {
+                                    currentTable.innerHTML = data.table_html;
+                                    if (window.lucide) lucide.createIcons({ root: currentTable });
+                                }
+                            }
+                            if (data.stats) {
+                                this.updateStats(data.stats);
+                            }
+                        });
+                    } else {
+                        return res.text().then(html => {
+                            const currentTable = document.getElementById('pickup-table-container');
+                            if (currentTable) {
+                                currentTable.innerHTML = html;
+                                if (window.lucide) lucide.createIcons({ root: currentTable });
+                            }
+                        });
                     }
                 })
                 .catch(err => console.error('Gagal reload tabel:', err));
+            },
+
+            updateStats(stats) {
+                const elTotal = document.getElementById('stat-total');
+                const elWaiting = document.getElementById('stat-waiting');
+                const elCalled = document.getElementById('stat-called');
+                const elCompleted = document.getElementById('stat-completed');
+
+                if (elTotal && stats.total !== undefined) elTotal.textContent = stats.total;
+                if (elWaiting && stats.waiting !== undefined) elWaiting.textContent = stats.waiting;
+                if (elCalled && stats.called !== undefined) elCalled.textContent = stats.called;
+                if (elCompleted && stats.completed !== undefined) elCompleted.textContent = stats.completed;
             }
         }));
     });
@@ -272,7 +324,7 @@
                     <span>Siswa di Rombel</span>
                     <i data-lucide="users" class="w-4 h-4 text-blue-500"></i>
                 </div>
-                <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-50">
+                <div id="stat-total" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-50">
                     {{ $stats['total'] ?? 0 }}
                 </div>
                 <div class="text-[10px] text-slate-400 mt-0.5">{{ $selectedClassroom?->full_name ?? ($selectedClassroom?->classLevel ? ($selectedClassroom->classLevel->name . ' - ' . $selectedClassroom->name) : $selectedClassroom?->name ?? 'Semua Rombel') }}</div>
@@ -284,7 +336,7 @@
                     <span>Belum Dijemput</span>
                     <i data-lucide="clock" class="w-4 h-4 text-blue-500"></i>
                 </div>
-                <div class="text-xl sm:text-2xl font-black text-blue-700 dark:text-blue-300">
+                <div id="stat-waiting" class="text-xl sm:text-2xl font-black text-blue-700 dark:text-blue-300">
                     {{ $stats['waiting'] ?? 0 }}
                 </div>
                 <div class="text-[10px] text-blue-600/70 dark:text-blue-400/70 mt-0.5">Menunggu penjemput tiba</div>
@@ -297,7 +349,7 @@
                     <i data-lucide="volume-2" class="w-4 h-4 text-amber-500 animate-pulse"></i>
                 </div>
                 <div class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                    <span>{{ $stats['called'] ?? 0 }}</span>
+                    <span id="stat-called">{{ $stats['called'] ?? 0 }}</span>
                     @if(($stats['called'] ?? 0) > 0)
                         <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
                     @endif
@@ -311,7 +363,7 @@
                     <span>Selesai Dijemput</span>
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
                 </div>
-                <div class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300">
+                <div id="stat-completed" class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300">
                     {{ $stats['completed'] ?? 0 }}
                 </div>
                 <div class="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">Sudah pulang aman</div>
@@ -335,7 +387,7 @@
                                 class="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 cursor-pointer">
                                 @foreach($classrooms as $c)
                                     <option value="{{ $c->id }}" {{ ($selectedClassroom?->id == $c->id) ? 'selected' : '' }}>
-                                        Rombel {{ $c->full_name ?? ($c->classLevel ? ($c->classLevel->name . ' - ' . $c->name) : $c->name) }}
+                                        {{ $c->full_name ?? ($c->classLevel ? ($c->classLevel->name . ' - ' . $c->name) : $c->name) }}
                                     </option>
                                 @endforeach
                             </select>
