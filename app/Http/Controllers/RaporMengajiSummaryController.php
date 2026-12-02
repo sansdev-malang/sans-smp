@@ -288,6 +288,31 @@ class RaporMengajiSummaryController extends Controller
             ];
         }
 
+        // 9b. Ambil data konfirmasi rapor dari SAANS Parent
+        $confirmationsByUnitId = collect();
+        $confirmationsByNis = collect();
+        if ($selectedYear && !empty($studentIds)) {
+            try {
+                $rawConfirmations = DB::connection('sans_parent')
+                    ->table('report_confirmations as rc')
+                    ->join('students as s', 's.id', '=', 'rc.student_id')
+                    ->where('s.unit', 'smp')
+                    ->where('rc.academic_year', $selectedYear->name)
+                    ->whereIn('rc.semester', [$selectedSemester, $dbSemester])
+                    ->where('rc.report_key', 'mengaji')
+                    ->whereNotNull('rc.confirmed_at')
+                    ->select('s.unit_student_id', 's.nis', 'rc.confirmed_at')
+                    ->orderByDesc('rc.confirmed_at')
+                    ->get();
+
+                $confirmationsByUnitId = $rawConfirmations->filter(fn ($c) => ! empty($c->unit_student_id))->keyBy('unit_student_id');
+                $confirmationsByNis = $rawConfirmations->filter(fn ($c) => ! empty($c->nis))->keyBy('nis');
+            } catch (\Throwable $e) {
+                $confirmationsByUnitId = collect();
+                $confirmationsByNis = collect();
+            }
+        }
+
         // 10. Gabungkan & Evaluasi Data Tiap Siswa
         $enrichedStudents = collect();
         $countSiapCetak = 0;
@@ -370,6 +395,13 @@ class RaporMengajiSummaryController extends Controller
             // URL Cetak PDF Rapor Mengaji
             $printUrl = "{$raporUrl}/mengaji/reports/print/{$student->id}?unit=smp&academic_year_id={$selectedYearId}&semester={$dbSemester}";
 
+            $confirmation = $confirmationsByUnitId->get($student->id)
+                ?? (! empty($student->nis) ? $confirmationsByNis->get($student->nis) : null);
+            $isConfirmed = ($statusRapor === 'siap_cetak') && ($confirmation !== null);
+            $confirmedAtFormatted = ($isConfirmed && ! empty($confirmation->confirmed_at))
+                ? \Carbon\Carbon::parse($confirmation->confirmed_at)->translatedFormat('d M Y, H:i') . ' WIB'
+                : null;
+
             $enrichedStudents->push((object)[
                 'id' => $student->id,
                 'full_name' => $student->full_name,
@@ -387,6 +419,8 @@ class RaporMengajiSummaryController extends Controller
                 'notes_pai' => $notesPai,
                 'status_rapor' => $statusRapor,
                 'status_label' => $statusLabel,
+                'is_confirmed' => $isConfirmed,
+                'confirmed_at' => $confirmedAtFormatted,
                 'print_url' => $printUrl,
             ]);
         }

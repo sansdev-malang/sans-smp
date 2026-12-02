@@ -259,6 +259,7 @@
                         <th class="px-4 py-3 min-w-[220px]">Kelompok & Pengampu</th>
                         <th class="px-4 py-3 min-w-[260px]">Catatan Perkembangan</th>
                         <th class="px-4 py-3 text-center w-32">Status</th>
+                        <th class="px-4 py-3 text-center w-36">Status Konfirmasi</th>
                         <th class="px-4 py-3 text-right w-44">Aksi</th>
                     </tr>
                 </thead>
@@ -368,7 +369,18 @@
                             @endif
                         </td>
 
-                        <!-- 6. Aksi (Pratinjau & Cetak PDF) -->
+                        <!-- 6. Status Konfirmasi Wali Murid -->
+                        <td class="px-4 py-3 text-center">
+                            @if($item->status_rapor === 'siap_cetak' && ($item->is_confirmed ?? false))
+                            <div class="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400 text-xs whitespace-nowrap"
+                                @if(!empty($item->confirmed_at)) title="Dikonfirmasi wali murid pada {{ $item->confirmed_at }}" @endif>
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span>Terkonfirmasi</span>
+                            </div>
+                            @endif
+                        </td>
+
+                        <!-- 7. Aksi (Pratinjau & Cetak PDF) -->
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center justify-end gap-1.5">
                                 <!-- Tombol Pratinjau Modal -->
@@ -391,7 +403,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="py-12 text-center text-slate-400">
+                        <td colspan="7" class="py-12 text-center text-slate-400">
                             <i data-lucide="book-x" class="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600"></i>
                             <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Tidak ada data murid mengaji yang sesuai filter.</p>
                             <p class="text-[11px] text-slate-400 mt-0.5">Silakan sesuaikan pilihan Rombel, Kelompok Mengaji, atau Shift pada filter di atas.</p>
