@@ -211,7 +211,7 @@
                         </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Jabatan Tambahan</label>
-                        <input type="text" name="additional_position" value="{{ old('additional_position', '') }}" 
+                        <input type="text" name="additional_position" value="{{ old('additional_position', '') }}" placeholder="Contoh: GPQ, Wali Kelas (pisahkan dengan koma)"
                             class="w-full h-9 px-3 bg-white dark:bg-slate-900 border rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 @error('additional_position') border-rose-500 focus:ring-rose-200 dark:focus:ring-rose-900/40 @else border-slate-200 dark:border-slate-800 focus:ring-slate-100 @enderror">
                     
                             @error('additional_position')
@@ -559,7 +559,7 @@
                         </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Jabatan Tambahan</label>
-                        <input type="text" name="additional_position" :value="selectedEmp ? selectedEmp.additional_position : '{{ old('additional_position') }}'" 
+                        <input type="text" name="additional_position" :value="selectedEmp ? selectedEmp.additional_position : '{{ old('additional_position') }}'" placeholder="Contoh: GPQ, Wali Kelas (pisahkan dengan koma)"
                             class="w-full h-9 px-3 bg-white dark:bg-slate-900 border rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 @error('additional_position') border-rose-500 focus:ring-rose-200 dark:focus:ring-rose-900/40 @else border-slate-200 dark:border-slate-800 focus:ring-slate-100 @enderror">
                     
                             @error('additional_position')

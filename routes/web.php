@@ -203,6 +203,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('report-cards', fn() => redirect()->route('report-cards.index'));
     Route::get('report-cards/{any}', fn() => redirect()->route('report-cards.index'))->where('any', '.*');
 
+    Route::get('/sso-hrd', function () {
+        $curUser = auth()->user();
+        if (!$curUser || !$curUser->canAccessPortalPimpinan()) {
+            abort(403, 'Akses Portal Pimpinan hanya untuk Pimpinan, Kepala Sekolah, Waka, atau Manajemen.');
+        }
+
+        $ssoSecret = \App\Models\Setting::get('hrd_sso_secret', env('SSO_HRD_SECRET_KEY', 'sans_hrd_leadership_sso_2026'));
+        $hrdUrl = rtrim(\App\Models\Setting::get('hrd_url', env('SANS_HRD_URL', env('HRD_URL', 'http://sans-hrd.test'))), '/');
+        $ssoPayload = base64_encode(json_encode([
+            'id' => $curUser->id,
+            'name' => $curUser->name,
+            'email' => $curUser->email,
+            'employee_id' => $curUser->employee_id,
+            'role' => $curUser->role,
+            'unit' => 'smp',
+            'timestamp' => time(),
+        ]));
+        $ssoSig = hash_hmac('sha256', $ssoPayload, $ssoSecret);
+
+        return redirect("{$hrdUrl}/sso/login?data=" . urlencode($ssoPayload) . "&signature=" . urlencode($ssoSig));
+    })->name('sso-hrd');
+
     Route::get('cbt-launcher', function () {
         $curUser = auth()->user();
         if (!$curUser || !$curUser->canAccessCbt()) {
@@ -356,6 +378,7 @@ Route::middleware(['auth', 'verified', 'role:super_admin,employee,admin_sd,admin
 Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::post('auth/verify', [\App\Http\Controllers\Api\HrdApiController::class, 'verify']);
     Route::get('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'employees']);
+    Route::get('diplomas/{id}/download', [\App\Http\Controllers\Api\HrdApiController::class, 'downloadDiploma']);
     Route::post('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'store']);
     Route::put('employees/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'update']);
     Route::delete('employees/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'destroy']);
@@ -373,6 +396,7 @@ Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::post('sync/leave-types', [\App\Http\Controllers\Api\HrdApiController::class, 'syncLeaveType']);
     Route::get('leave-requests', [\App\Http\Controllers\Api\HrdApiController::class, 'leaveRequests']);
     Route::post('leave-requests/decision', [\App\Http\Controllers\Api\HrdApiController::class, 'leaveDecision']);
+    Route::post('leave-requests/from-hrd', [\App\Http\Controllers\Api\HrdApiController::class, 'storeLeaveFromHrd']);
     Route::get('picket-assignments', [\App\Http\Controllers\Api\HrdApiController::class, 'picketAssignments']);
 });
 
@@ -398,7 +422,7 @@ Route::middleware('auth')->group(function () {
 require __DIR__.'/auth.php';
 
 // Slip Gaji
-Route::middleware(['auth', 'verified', 'role:employee,kepala_sekolah,waka,admin_sd,admin_paud,admin_smp,super_admin'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:employee,kepala_sekolah,waka,pimpinan,manajemen,admin_sd,admin_paud,admin_smp,super_admin'])->group(function () {
     Route::get('payslips', [\App\Http\Controllers\PayslipController::class, 'index'])->name('payslips.index');
 });
 
@@ -406,4 +430,7 @@ Route::middleware(['auth', 'verified', 'role:employee,kepala_sekolah,waka,admin_
 Route::middleware(['auth'])->group(function () {
     Route::get('/my-employee-profile', [App\Http\Controllers\MyEmployeeProfileController::class, 'edit'])->name('my-employee-profile.edit');
     Route::put('/my-employee-profile', [App\Http\Controllers\MyEmployeeProfileController::class, 'update'])->name('my-employee-profile.update');
+    Route::post('/my-employee-profile/diplomas', [App\Http\Controllers\MyEmployeeProfileController::class, 'storeDiploma'])->name('my-employee-profile.diplomas.store');
+    Route::get('/my-employee-profile/diplomas/{level}/download', [App\Http\Controllers\MyEmployeeProfileController::class, 'downloadDiploma'])->name('my-employee-profile.diplomas.download');
+    Route::delete('/my-employee-profile/diplomas/{level}', [App\Http\Controllers\MyEmployeeProfileController::class, 'destroyDiploma'])->name('my-employee-profile.diplomas.destroy');
 });

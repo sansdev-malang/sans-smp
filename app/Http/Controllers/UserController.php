@@ -47,7 +47,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'string', Rule::in(['super_admin', 'admin_sd', 'admin_paud', 'admin_smp', 'kepala_sekolah', 'waka', 'employee'])],
+            'role' => ['required', 'string', Rule::in(['super_admin', 'admin_sd', 'admin_paud', 'admin_smp', 'kepala_sekolah', 'waka', 'pimpinan', 'manajemen', 'employee'])],
             'employee_id' => ['nullable', 'exists:employees,id'],
         ]);
 
@@ -71,7 +71,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:8'],
-            'role' => ['required', 'string', Rule::in(['super_admin', 'admin_sd', 'admin_paud', 'admin_smp', 'kepala_sekolah', 'waka', 'employee'])],
+            'role' => ['required', 'string', Rule::in(['super_admin', 'admin_sd', 'admin_paud', 'admin_smp', 'kepala_sekolah', 'waka', 'pimpinan', 'manajemen', 'employee'])],
             'employee_id' => ['nullable', 'exists:employees,id'],
         ]);
 

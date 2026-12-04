@@ -74,6 +74,8 @@
                         <option value="admin_smp" {{ request('role') === 'admin_smp' ? 'selected' : '' }}>Admin SMP</option>
                         <option value="kepala_sekolah" {{ request('role') === 'kepala_sekolah' ? 'selected' : '' }}>Kepala Sekolah</option>
                         <option value="waka" {{ request('role') === 'waka' ? 'selected' : '' }}>Waka</option>
+                        <option value="pimpinan" {{ request('role') === 'pimpinan' ? 'selected' : '' }}>Pimpinan Yayasan</option>
+                        <option value="manajemen" {{ request('role') === 'manajemen' ? 'selected' : '' }}>Manajemen Yayasan</option>
                         <option value="employee" {{ request('role') === 'employee' ? 'selected' : '' }}>Pegawai (Employee)</option>
                     </select>
 
@@ -141,6 +143,10 @@
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30 uppercase">Kepala Sekolah</span>
                                     @elseif($user->role === 'waka')
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30 uppercase">Waka</span>
+                                    @elseif($user->role === 'pimpinan')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 border border-purple-100 dark:border-purple-900/30 uppercase">Pimpinan</span>
+                                    @elseif($user->role === 'manajemen')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400 border border-sky-100 dark:border-sky-900/30 uppercase">Manajemen</span>
                                     @else
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 uppercase">Pegawai</span>
                                     @endif
@@ -238,6 +244,8 @@
                                 <option value="employee">Pegawai (Employee)</option>
                                 <option value="kepala_sekolah">Kepala Sekolah</option>
                                 <option value="waka">Waka</option>
+                                <option value="pimpinan">Pimpinan Yayasan</option>
+                                <option value="manajemen">Manajemen Yayasan</option>
                                 <option value="admin_smp">Admin SMP</option>
                                 <option value="super_admin">Super Admin</option>
                             </select>
@@ -308,6 +316,8 @@
                                 <option value="employee">Pegawai (Employee)</option>
                                 <option value="kepala_sekolah">Kepala Sekolah</option>
                                 <option value="waka">Waka</option>
+                                <option value="pimpinan">Pimpinan Yayasan</option>
+                                <option value="manajemen">Manajemen Yayasan</option>
                                 <option value="admin_smp">Admin SMP</option>
                                 <option value="super_admin">Super Admin</option>
                             </select>

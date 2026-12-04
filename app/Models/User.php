@@ -54,6 +54,11 @@ class User extends Authenticatable
         return in_array($this->role, ['kepala_sekolah', 'waka']);
     }
 
+    public function canAccessPortalPimpinan(): bool
+    {
+        return in_array($this->role, ['pimpinan', 'kepala_sekolah', 'waka', 'manajemen']);
+    }
+
     /**
      * Check if the user is currently assigned as an active homeroom teacher in the active academic year.
      */

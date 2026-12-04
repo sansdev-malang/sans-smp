@@ -20,7 +20,7 @@
     selectedYear: '{{ old('academic_year_id', $student->academic_year_id ?? $activeAcademicYear?->id ?? '') }}',
     selectedLevel: '{{ old('class_level_id', $student->class_level_id ?? $student->classroom?->class_level_id ?? '') }}',
     selectedClassroom: '{{ old('classroom_id', $student->classroom_id ?? '') }}',
-    studentType: '{{ old('student_type', $student->student_type ?? 'Reguler') }}',
+    studentType: '{{ strtoupper((string) old('student_type', $student->student_type ?? 'Reguler')) === 'PDBK' ? 'PDBK' : 'Reguler' }}',
     hasGuardian: {{ old('guardian_name', $student->guardian_name) ? 'true' : 'false' }},
     photoPreview: '{{ $student->student_photo_url ?? '' }}',
     classrooms: {{ json_encode($classrooms->map(fn($c) => [
@@ -359,8 +359,8 @@
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori Siswa</label>
                         <select name="student_type" x-model="studentType" class="w-full rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:ring-indigo-500">
-                            <option value="Reguler" {{ old('student_type', $student->student_type ?? 'Reguler') == 'Reguler' ? 'selected' : '' }}>Reguler</option>
-                            <option value="PDBK" {{ old('student_type', $student->student_type) == 'PDBK' ? 'selected' : '' }}>PDBK (Inklusi / Berkebutuhan Khusus)</option>
+                            <option value="Reguler" {{ strtoupper((string) old('student_type', $student->student_type ?? 'Reguler')) !== 'PDBK' ? 'selected' : '' }}>Reguler</option>
+                            <option value="PDBK" {{ strtoupper((string) old('student_type', $student->student_type ?? '')) === 'PDBK' ? 'selected' : '' }}>PDBK (Inklusi / Berkebutuhan Khusus)</option>
                         </select>
                     </div>
 

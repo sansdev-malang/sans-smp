@@ -27,19 +27,56 @@ class HrdApiController extends Controller
     {
         $schoolUnit = config('app.school_unit');
         
-        $query = Employee::with('employeeType');
+        $query = Employee::with(['employeeType', 'diplomas', 'user']);
         
         if ($schoolUnit) {
             $query->where('unit', $schoolUnit);
         }
         
-        $employees = $query->get();
+        $employees = $query->get()->map(function ($emp) {
+            $data = $emp->toArray();
+            $data['user_role'] = $emp->user?->role;
+            $data['diplomas'] = $emp->diplomas->map(function ($d) {
+                return [
+                    'id' => $d->id,
+                    'level' => $d->level,
+                    'level_label' => $d->level_label,
+                    'institution_name' => $d->institution_name,
+                    'graduation_year' => $d->graduation_year,
+                    'diploma_number' => $d->diploma_number,
+                    'original_filename' => $d->original_filename,
+                    'file_size' => $d->file_size,
+                    'uploaded_at' => $d->uploaded_at?->toIso8601String(),
+                ];
+            })->values()->all();
+            return $data;
+        });
         
         return response()->json([
             'success' => true,
             'unit' => $schoolUnit ?? 'all',
             'data' => $employees
         ]);
+    }
+
+    /**
+     * Stream / download an employee PDF diploma by diploma ID for central HRD.
+     */
+    public function downloadDiploma($id)
+    {
+        $diploma = \App\Models\EmployeeDiploma::with('employee')->find($id);
+        if (! $diploma || ! $diploma->file_path || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($diploma->file_path)) {
+            return response()->json(['success' => false, 'message' => 'Berkas ijazah tidak ditemukan.'], 404);
+        }
+
+        $empName = \Illuminate\Support\Str::slug($diploma->employee?->raw_name ?: ($diploma->employee?->name ?? 'pegawai'), '_');
+        $filename = 'Ijazah_' . strtoupper($diploma->level) . "_{$empName}.pdf";
+
+        return response()->download(
+            \Illuminate\Support\Facades\Storage::disk('public')->path($diploma->file_path),
+            $filename,
+            ['Content-Type' => 'application/pdf']
+        );
     }
 
     /**
@@ -622,6 +659,71 @@ class HrdApiController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'Decision processed successfully.']);
+    }
+
+    /**
+     * Terima pengajuan izin/cuti yang diajukan dari Portal Pimpinan sans-hrd.
+     */
+    public function storeLeaveFromHrd(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id' => 'required|integer|exists:employees,id',
+            'type' => 'required|string|max:100',
+            'status_code' => 'nullable|string|max:10',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'reason' => 'required|string',
+            'status' => 'required|in:Pending,Approved,Rejected',
+            'notes' => 'nullable|string',
+        ]);
+
+        $leaveType = \App\Models\LeaveType::where('name', $validated['type'])->first();
+        if (! $leaveType && ! empty($validated['status_code'])) {
+            $leaveType = \App\Models\LeaveType::where('status_code', $validated['status_code'])->first();
+        }
+
+        $leave = LeaveRequest::create([
+            'employee_id' => $validated['employee_id'],
+            'leave_type_id' => $leaveType?->id,
+            'type' => $validated['type'],
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'reason' => $validated['reason'],
+            'status' => $validated['status'],
+            'notes' => $validated['notes'] ?? null,
+            'processed_by_name' => $validated['status'] === 'Approved' ? 'Sistem HRD Pusat' : null,
+        ]);
+
+        $requiresAttendance = $leaveType ? $leaveType->requires_attendance : false;
+        if ($leave->status === 'Approved' && ! $requiresAttendance) {
+            $startDate = Carbon::parse($leave->start_date);
+            $endDate = Carbon::parse($leave->end_date);
+            $status = (($leaveType?->status_code ?? $validated['status_code'] ?? '') === 'S' || $leave->type === 'Sakit') ? 'Sick' : 'Leave';
+
+            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                $attendance = Attendance::where('employee_id', $leave->employee_id)
+                    ->where('date', $date->format('Y-m-d'))
+                    ->first();
+
+                if (! $attendance) {
+                    Attendance::create([
+                        'employee_id' => $leave->employee_id,
+                        'date' => $date->format('Y-m-d'),
+                        'clock_in' => null,
+                        'clock_out' => null,
+                        'status' => $status,
+                        'calculated_bonus' => 0.00,
+                    ]);
+                } elseif (! $attendance->clock_in) {
+                    $attendance->update(['status' => $status]);
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'leave_id' => $leave->id,
+        ]);
     }
 
     /**

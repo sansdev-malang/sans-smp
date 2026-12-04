@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\EmployeeDiploma;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
 
@@ -17,9 +21,11 @@ class MyEmployeeProfileController extends Controller
             return redirect()->back()->with('error', 'Akun Anda belum dihubungkan dengan data pegawai.');
         }
 
-        $employee = Employee::with('employeeType')->findOrFail($user->employee_id);
+        $employee = Employee::with(['employeeType', 'diplomas'])->findOrFail($user->employee_id);
+        $diplomas = $employee->diplomas->keyBy('level');
+        $diplomaLevels = EmployeeDiploma::LEVELS;
 
-        return view('profile.employee', compact('employee'));
+        return view('profile.employee', compact('employee', 'diplomas', 'diplomaLevels'));
     }
 
     public function update(Request $request)
@@ -106,5 +112,124 @@ class MyEmployeeProfileController extends Controller
         }
 
         return redirect()->route('my-employee-profile.edit')->with('success', 'Profil pegawai berhasil diperbarui.');
+    }
+
+    /**
+     * Unggah / perbarui berkas ijazah PDF pegawai per jenjang (SD - S3).
+     */
+    public function storeDiploma(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->employee_id) {
+            return redirect()->back()->with('error', 'Akun Anda belum dihubungkan dengan data pegawai.');
+        }
+
+        $employee = Employee::findOrFail($user->employee_id);
+
+        $validated = $request->validate([
+            'level' => ['required', 'string', Rule::in(array_keys(EmployeeDiploma::LEVELS))],
+            'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'institution_name' => ['nullable', 'string', 'max:255'],
+            'graduation_year' => ['nullable', 'string', 'max:10'],
+            'diploma_number' => ['nullable', 'string', 'max:100'],
+        ], [
+            'level.required' => 'Jenjang ijazah wajib dipilih.',
+            'level.in' => 'Jenjang ijazah tidak valid.',
+            'file.required' => 'File PDF ijazah wajib dipilih.',
+            'file.mimes' => 'Format file ijazah harus PDF (.pdf).',
+            'file.max' => 'Ukuran file PDF maksimal 10 MB.',
+        ]);
+
+        $existing = EmployeeDiploma::where('employee_id', $employee->id)
+            ->where('level', $validated['level'])
+            ->first();
+
+        if ($existing && $existing->file_path && Storage::disk('public')->exists($existing->file_path)) {
+            Storage::disk('public')->delete($existing->file_path);
+        }
+
+        $file = $request->file('file');
+        $filename = $validated['level'] . '_' . uniqid() . '.pdf';
+        $storedPath = $file->storeAs("diplomas/{$employee->id}", $filename, 'public');
+
+        EmployeeDiploma::updateOrCreate(
+            [
+                'employee_id' => $employee->id,
+                'level' => $validated['level'],
+            ],
+            [
+                'institution_name' => $validated['institution_name'] ?? null,
+                'graduation_year' => $validated['graduation_year'] ?? null,
+                'diploma_number' => $validated['diploma_number'] ?? null,
+                'file_path' => $storedPath,
+                'original_filename' => $file->getClientOriginalName(),
+                'file_size' => $file->getSize(),
+                'uploaded_at' => now(),
+            ]
+        );
+
+        $employee->touch();
+
+        $label = EmployeeDiploma::LEVELS[$validated['level']] ?? strtoupper($validated['level']);
+
+        return redirect()->route('my-employee-profile.edit')
+            ->with('success', "File PDF ijazah {$label} berhasil diunggah.");
+    }
+
+    /**
+     * Unduh / pratinjau berkas ijazah PDF milik pegawai login.
+     */
+    public function downloadDiploma(Request $request, string $level)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->employee_id) {
+            abort(403);
+        }
+
+        $employee = Employee::findOrFail($user->employee_id);
+        $diploma = $employee->diplomas()->where('level', $level)->firstOrFail();
+
+        if (! Storage::disk('public')->exists($diploma->file_path)) {
+            return redirect()->back()->with('error', 'File ijazah tidak ditemukan di penyimpanan.');
+        }
+
+        $absolutePath = Storage::disk('public')->path($diploma->file_path);
+        $downloadName = 'Ijazah_' . strtoupper($level) . '_' . Str::slug($employee->raw_name ?: $employee->name, '_') . '.pdf';
+
+        if ($request->boolean('preview')) {
+            return response()->file($absolutePath, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $downloadName . '"',
+            ]);
+        }
+
+        return response()->download($absolutePath, $downloadName, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    /**
+     * Hapus berkas ijazah PDF milik pegawai login.
+     */
+    public function destroyDiploma(string $level)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->employee_id) {
+            return redirect()->back()->with('error', 'Akun Anda belum dihubungkan dengan data pegawai.');
+        }
+
+        $employee = Employee::findOrFail($user->employee_id);
+        $diploma = $employee->diplomas()->where('level', $level)->firstOrFail();
+
+        if ($diploma->file_path && Storage::disk('public')->exists($diploma->file_path)) {
+            Storage::disk('public')->delete($diploma->file_path);
+        }
+
+        $label = $diploma->level_label;
+        $diploma->delete();
+        $employee->touch();
+
+        return redirect()->route('my-employee-profile.edit')
+            ->with('success', "Berkas ijazah {$label} berhasil dihapus.");
     }
 }

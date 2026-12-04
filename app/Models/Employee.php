@@ -111,6 +111,11 @@ class Employee extends Model
         return $this->hasMany(LeaveRequest::class);
     }
 
+    public function diplomas(): HasMany
+    {
+        return $this->hasMany(EmployeeDiploma::class);
+    }
+
     protected static function booted()
     {
         static::saving(function ($employee) {

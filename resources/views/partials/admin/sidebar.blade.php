@@ -79,6 +79,18 @@
             </a>
         </div>
 
+        @if(auth()->user()?->canAccessPortalPimpinan())
+        <div>
+            <a href="{{ route('sso-hrd') }}" target="_blank" class="menu-item flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-semibold text-xs transition-colors">
+                <span class="flex items-center gap-3">
+                    <i data-lucide="shield-check" class="menu-icon w-4 h-4 shrink-0"></i>
+                    <span class="menu-text">Portal Pimpinan (HRD)</span>
+                </span>
+                <i data-lucide="external-link" class="w-3 h-3 opacity-70 shrink-0"></i>
+            </a>
+        </div>
+        @endif
+
         @if($isAdmin)
         <!-- ==========================================
              1. KATEGORI: AKADEMIK
