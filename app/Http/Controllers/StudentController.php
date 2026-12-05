@@ -1277,10 +1277,79 @@ class StudentController extends Controller
     }
 
     /**
+     * Sanitize legacy placeholder values ("-", "N/A", "0000-00-00", etc.) before student validation.
+     */
+    private function sanitizeStudentRequestInputs(Request $request): void
+    {
+        $placeholders = ['', '-', '--', '---', 'n/a', 'na', 'tidak ada', 'kosong', 'none', 'null', 'nil', 'belum ada', '0000-00-00'];
+        $dateFields = ['birth_date', 'father_birth_date', 'mother_birth_date', 'guardian_birth_date', 'enrolled_date'];
+        $intFields = ['child_number', 'siblings_count', 'step_siblings_count', 'adoptive_siblings_count', 'travel_time_minutes'];
+        $emailFields = ['father_email', 'mother_email', 'guardian_email', 'parent_email'];
+
+        $overrides = [];
+        foreach (array_merge($dateFields, $intFields, $emailFields) as $field) {
+            if (! $request->has($field)) {
+                continue;
+            }
+            $raw = $request->input($field);
+            if ($raw === null || is_array($raw)) {
+                continue;
+            }
+            $trimmed = trim((string) $raw);
+            $lower = mb_strtolower($trimmed);
+
+            if (in_array($lower, $placeholders, true)) {
+                $overrides[$field] = null;
+                continue;
+            }
+
+            if (in_array($field, $intFields, true) && ! is_numeric($trimmed)) {
+                $overrides[$field] = null;
+            } elseif (in_array($field, $dateFields, true)) {
+                try {
+                    \Carbon\Carbon::parse($trimmed);
+                } catch (\Throwable) {
+                    $overrides[$field] = null;
+                }
+            } elseif (in_array($field, $emailFields, true)) {
+                $compact = preg_replace('/\s+/', '', $trimmed);
+                if (filter_var($compact, FILTER_VALIDATE_EMAIL)) {
+                    $overrides[$field] = $compact;
+                }
+            }
+        }
+
+        if ($overrides !== []) {
+            $request->merge($overrides);
+        }
+    }
+
+    /**
+     * Allow unchanged legacy non-email parent notes on update while still validating edited emails.
+     */
+    private function emailRuleForStudent(Request $request, ?Student $student, string $field): string
+    {
+        if (! $student) {
+            return 'nullable|email|max:100';
+        }
+
+        $submitted = trim((string) $request->input($field, ''));
+        $existing = trim((string) ($student->{$field} ?? ''));
+        if ($submitted !== '' && $submitted === $existing && ! filter_var($existing, FILTER_VALIDATE_EMAIL)) {
+            return 'nullable|string|max:100';
+        }
+
+        return 'nullable|email|max:100';
+    }
+
+    /**
      * Store a newly created student in storage (All 7 categories).
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        $student = null;
+        $this->sanitizeStudentRequestInputs($request);
+
         $validated = $request->validate([
             // 1. Identitas & Legalitas
             'nis' => 'required|string|max:50|unique:students,nis',
@@ -1358,7 +1427,7 @@ class StudentController extends Controller
             'father_company_address' => 'nullable|string',
             'father_company_phone' => 'nullable|string|max:50',
             'father_income' => 'nullable|string|max:100',
-            'father_email' => 'nullable|email|max:100',
+            'father_email' => $this->emailRuleForStudent($request, $student, 'father_email'),
             'father_address' => 'nullable|string',
             'father_social_media' => 'nullable|string|max:255',
 
@@ -1376,7 +1445,7 @@ class StudentController extends Controller
             'mother_company_address' => 'nullable|string',
             'mother_company_phone' => 'nullable|string|max:50',
             'mother_income' => 'nullable|string|max:100',
-            'mother_email' => 'nullable|email|max:100',
+            'mother_email' => $this->emailRuleForStudent($request, $student, 'mother_email'),
             'mother_address' => 'nullable|string',
             'mother_social_media' => 'nullable|string|max:255',
 
@@ -1396,12 +1465,12 @@ class StudentController extends Controller
             'guardian_company_address' => 'nullable|string',
             'guardian_company_phone' => 'nullable|string|max:50',
             'guardian_income' => 'nullable|string|max:100',
-            'guardian_email' => 'nullable|email|max:100',
+            'guardian_email' => $this->emailRuleForStudent($request, $student, 'guardian_email'),
             'guardian_social_media' => 'nullable|string|max:255',
             'guardian_address' => 'nullable|string',
 
             'parent_phone' => 'nullable|string|max:50',
-            'parent_email' => 'nullable|email|max:100',
+            'parent_email' => $this->emailRuleForStudent($request, $student, 'parent_email'),
 
             // 7. Cita-cita, Hobi, Harapan & Pesan Ortu
             'student_hobby' => 'nullable|string',
@@ -1530,6 +1599,7 @@ class StudentController extends Controller
     public function update(Request $request, $id): JsonResponse|RedirectResponse
     {
         $student = Student::findOrFail($id);
+        $this->sanitizeStudentRequestInputs($request);
 
         $validated = $request->validate([
             // 1. Identitas & Legalitas
@@ -1608,7 +1678,7 @@ class StudentController extends Controller
             'father_company_address' => 'nullable|string',
             'father_company_phone' => 'nullable|string|max:50',
             'father_income' => 'nullable|string|max:100',
-            'father_email' => 'nullable|email|max:100',
+            'father_email' => $this->emailRuleForStudent($request, $student, 'father_email'),
             'father_address' => 'nullable|string',
             'father_social_media' => 'nullable|string|max:255',
 
@@ -1626,7 +1696,7 @@ class StudentController extends Controller
             'mother_company_address' => 'nullable|string',
             'mother_company_phone' => 'nullable|string|max:50',
             'mother_income' => 'nullable|string|max:100',
-            'mother_email' => 'nullable|email|max:100',
+            'mother_email' => $this->emailRuleForStudent($request, $student, 'mother_email'),
             'mother_address' => 'nullable|string',
             'mother_social_media' => 'nullable|string|max:255',
 
@@ -1646,12 +1716,12 @@ class StudentController extends Controller
             'guardian_company_address' => 'nullable|string',
             'guardian_company_phone' => 'nullable|string|max:50',
             'guardian_income' => 'nullable|string|max:100',
-            'guardian_email' => 'nullable|email|max:100',
+            'guardian_email' => $this->emailRuleForStudent($request, $student, 'guardian_email'),
             'guardian_social_media' => 'nullable|string|max:255',
             'guardian_address' => 'nullable|string',
 
             'parent_phone' => 'nullable|string|max:50',
-            'parent_email' => 'nullable|email|max:100',
+            'parent_email' => $this->emailRuleForStudent($request, $student, 'parent_email'),
 
             // 7. Cita-cita, Hobi, Harapan & Pesan Ortu
             'student_hobby' => 'nullable|string',

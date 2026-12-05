@@ -107,7 +107,26 @@
                 if (response.status === 422 && result && result.errors) {
                     this.showErrorBox = true;
                     this.errorList = Object.values(result.errors).flat();
-                    this.triggerToast('Terdapat data yang belum sesuai. Mohon periksa kembali kolom yang bertanda bintang.', 'error');
+                    const tabFieldMap = {
+                        identitas: ['nis', 'nisn', 'nik', 'no_kk', 'birth_certificate_no', 'full_name', 'nickname', 'gender', 'birth_place', 'birth_date', 'religion', 'citizenship', 'student_type', 'special_needs_type', 'special_needs_notes', 'gpk_employee_id', 'academic_year_id', 'classroom_id', 'status', 'enrolled_date', 'child_number', 'siblings_count', 'step_siblings_count', 'adoptive_siblings_count', 'home_language', 'ethnic_group'],
+                        domisili: ['address', 'dusun', 'rt', 'rw', 'village', 'district', 'district_category', 'city', 'province', 'postal_code', 'residence_status', 'living_with', 'distance_to_school', 'transportation', 'travel_time_minutes', 'home_phone'],
+                        keluarga: ['father_', 'mother_', 'guardian_', 'is_accompanied_by_guardian', 'parent_phone', 'parent_email', 'emergency_contact_'],
+                        kesehatan: ['weight', 'height', 'blood_type', 'skin_color', 'hair_type', 'hair_color', 'severe_disease_history', 'frequent_disease'],
+                        psikologi: ['student_hobby', 'student_aspiration', 'parent_aspiration', 'planned_school_after', 'parent_message', 'parent_suggestion', 'development_psychology'],
+                        dokumen: ['previous_school', 'origin_category', 'sttb_number_date', 'diploma_number', 'checklist_documents', 'student_photo', 'document_files', 'documents', 'notes']
+                    };
+                    const errorKeys = Object.keys(result.errors);
+                    for (const [tabKey, prefixes] of Object.entries(tabFieldMap)) {
+                        if (errorKeys.some(k => prefixes.some(p => k === p || k.startsWith(p)))) {
+                            this.activeTab = tabKey;
+                            this.$nextTick(() => {
+                                const btn = this.$refs.tabScroll?.querySelector(`button[data-tab='${this.activeTab}']`);
+                                if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                            });
+                            break;
+                        }
+                    }
+                    this.triggerToast('Terdapat data yang belum sesuai. Membuka tab yang perlu diperbaiki...', 'error');
                 } else {
                     const contentType = response.headers.get('content-type') || 'unknown';
                     const cleanedPreview = (rawText || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
