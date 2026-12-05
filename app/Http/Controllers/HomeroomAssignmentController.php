@@ -107,7 +107,7 @@ class HomeroomAssignmentController extends Controller
             'total_classrooms' => Classroom::where('is_active', true)->count(),
         ];
 
-        return view('admin.homeroom-assignments.index', compact(
+        return mobile_view('admin.homeroom-assignments.index', compact(
             'assignments',
             'academicYears',
             'activeAcademicYear',

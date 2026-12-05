@@ -78,7 +78,7 @@ class TeacherController extends Controller
         }
         $teachers = $query->orderBy('name', 'asc')->paginate($perPage)->withQueryString();
 
-        return view('admin.teachers.index', compact('teachers', 'totalGuru', 'guruMale', 'guruFemale', 'certifiedPercent'));
+        return mobile_view('admin.teachers.index', compact('teachers', 'totalGuru', 'guruMale', 'guruFemale', 'certifiedPercent'));
     }
 
     /**

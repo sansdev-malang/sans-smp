@@ -56,12 +56,12 @@ class AnnouncementController extends Controller
         }
 
         $announcements = $query->paginate(10)->withQueryString();
-        return view('admin.announcements.index', compact('announcements'));
+        return mobile_view('admin.announcements.index', compact('announcements'));
     }
 
     public function create()
     {
-        return view('admin.announcements.create');
+        return mobile_view('admin.announcements.create');
     }
 
     public function store(Request $request)
@@ -141,7 +141,7 @@ class AnnouncementController extends Controller
 
     public function show(Announcement $announcement)
     {
-        return view('admin.announcements.show', compact('announcement'));
+        return mobile_view('admin.announcements.show', compact('announcement'));
     }
 
     public function edit(Announcement $announcement)
@@ -150,7 +150,7 @@ class AnnouncementController extends Controller
             abort(403, 'Hanya Super Admin yang dapat memodifikasi pengumuman dari HRD Pusat.');
         }
 
-        return view('admin.announcements.edit', compact('announcement'));
+        return mobile_view('admin.announcements.edit', compact('announcement'));
     }
 
     public function update(Request $request, Announcement $announcement)

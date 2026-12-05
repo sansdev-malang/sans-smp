@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            \App\Http\Middleware\DetectMobileUi::class,
             \App\Http\Middleware\EnsureEmployeeAccountActive::class,
         ]);
 
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->encryptCookies(except: [
             'download_token',
+            'sans_ui_mode',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

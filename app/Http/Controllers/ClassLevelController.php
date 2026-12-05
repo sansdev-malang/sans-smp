@@ -78,7 +78,7 @@ class ClassLevelController extends Controller
             'total_students' => $totalStudents,
         ];
 
-        return view('admin.class-levels.index', [
+        return mobile_view('admin.class-levels.index', [
             'classLevels' => $classLevels,
             'stats' => $stats,
             'academicYears' => $uniqueAcademicYears,

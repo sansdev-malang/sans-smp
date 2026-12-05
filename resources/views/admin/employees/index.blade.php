@@ -1,5 +1,5 @@
 <x-admin-layout>
-    <div class="p-6 space-y-6" x-data="{ showEmpDetailModal: false, showCreateModal: {{ $errors->any() && !old('edit_id') ? 'true' : 'false' }}, showEditModal: {{ $errors->any() && old('edit_id') ? 'true' : 'false' }}, selectedEmp: null }">
+    <div class="p-6 space-y-6" x-data="{ previewPhoto: null, showEmpDetailModal: false, showCreateModal: {{ $errors->any() && !old('edit_id') ? 'true' : 'false' }}, showEditModal: {{ $errors->any() && old('edit_id') ? 'true' : 'false' }}, selectedEmp: null }">
 
         <!-- HEADER -->
         <section class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full text-left">
@@ -181,20 +181,32 @@
                             <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
                                 <td class="px-6 py-4 text-slate-900 dark:text-slate-50 font-medium">{{ $index + 1 }}</td>
                                 <td class="px-6 py-4">
+                                    @php
+                                        $rawEmpPhoto = trim((string) ($employee->photo ?? ''));
+                                        $resolvedPhotoUrl = $rawEmpPhoto !== ''
+                                            ? (preg_match('#^https?://#i', $rawEmpPhoto)
+                                                ? $rawEmpPhoto
+                                                : (str_contains($rawEmpPhoto, 'photos/') ? '/storage/' . ltrim($rawEmpPhoto, '/') : '/storage/photos/' . ltrim($rawEmpPhoto, '/')))
+                                            : '';
+                                        $empData = $employee->toArray();
+                                        $empData['photo_url'] = $resolvedPhotoUrl;
+                                        $empData['unit_name'] = 'SMP';
+                                    @endphp
                                     <div class="flex items-center gap-3">
-                                        @if($employee->photo)
-                                            <img src="{{ str_contains($employee->photo, 'photos/') ? asset('storage/' . $employee->photo) : asset('storage/photos/' . $employee->photo) }}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200/50 dark:border-slate-800/40">
+                                        @if($resolvedPhotoUrl !== '')
+                                            <img @click.stop="previewPhoto = { url: @js($resolvedPhotoUrl), name: @js($employee->name), meta: @js(($employee->position ?? 'Pegawai') . ' • NIY ' . ($employee->niy ?? '-')) }"
+                                                 src="{{ $resolvedPhotoUrl }}"
+                                                 alt="{{ $employee->name }}"
+                                                 title="Klik untuk perbesar foto"
+                                                 class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200/50 dark:border-slate-800/40 cursor-pointer hover:ring-2 hover:ring-indigo-500 transition-all">
                                         @else
-                                            <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                                            <div @click='selectedEmp = @json($empData); showEmpDetailModal = true'
+                                                 title="Lihat profil pegawai"
+                                                 class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 cursor-pointer hover:ring-2 hover:ring-indigo-500 transition-all">
                                                 {{ strtoupper(substr($employee->raw_name, 0, 2)) }}
                                             </div>
                                         @endif
                                         <div>
-                                            @php
-                                                $empData = $employee->toArray();
-                                                $empData['photo_url'] = $employee->photo ? (str_contains($employee->photo, 'photos/') ? asset('storage/' . $employee->photo) : asset('storage/photos/' . $employee->photo)) : '';
-                                                $empData['unit_name'] = 'SMP';
-                                            @endphp
                                             <span @click='selectedEmp = @json($empData); showEmpDetailModal = true' class="text-slate-900 dark:text-slate-50 font-bold tracking-tight block cursor-pointer hover:underline hover:text-indigo-600 dark:hover:text-indigo-400">{{ $employee->name }}</span>
                                             <span class="text-[10px] text-slate-500 dark:text-slate-400 block">{{ $employee->email ?? 'Tidak ada email' }}</span>
                                         </div>
@@ -409,7 +421,26 @@
             });
         </script>
     @endif
-                <!-- MODAL DETAIL PEGAWAI (ADAPTED FROM HRD) -->
+                <!-- POPUP PREVIEW FOTO PROFIL PEGAWAI (DESKTOP LIGHTBOX) -->
+        <template x-teleport="body">
+            <div x-show="previewPhoto" x-cloak @keydown.escape.window="previewPhoto = null"
+                 class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+                 @click.self="previewPhoto = null">
+                <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+                    <button type="button" @click="previewPhoto = null"
+                            class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                    <img :src="previewPhoto?.url" :alt="previewPhoto?.name" class="w-full max-h-[75vh] object-contain bg-black">
+                    <div class="p-4 bg-slate-900 text-white">
+                        <p class="text-sm font-bold truncate" x-text="previewPhoto?.name"></p>
+                        <p class="text-xs text-slate-400 truncate mt-0.5" x-text="previewPhoto?.meta"></p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- MODAL DETAIL PEGAWAI (ADAPTED FROM HRD) -->
         <div x-data><template x-teleport="body">
         <!-- MODAL DETAIL PEGAWAI -->
         <div x-show="showEmpDetailModal" 
@@ -459,7 +490,7 @@
                                 <!-- Photo / Initials -->
                                 <div class="shrink-0">
                                     <template x-if="selectedEmp && selectedEmp.photo_url">
-                                        <img :src="selectedEmp.photo_url" class="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-800 shadow-sm">
+                                        <img @click="previewPhoto = { url: selectedEmp.photo_url, name: selectedEmp.name, meta: (selectedEmp.position || selectedEmp.subject_position || 'Pegawai') + ' • NIY ' + (selectedEmp.niy || '-') }" :src="selectedEmp.photo_url" title="Klik untuk perbesar foto" class="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition-all">
                                     </template>
                                     <template x-if="!selectedEmp || !selectedEmp.photo_url">
                                         <div class="w-16 h-16 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-bold flex items-center justify-center text-2xl uppercase border border-slate-200 dark:border-slate-800 shadow-sm">

@@ -244,7 +244,7 @@ class StudentController extends Controller
             $students = $query->orderBy('status', 'asc')->orderBy('full_name', 'asc')->paginate($perPageVal)->withQueryString();
         }
 
-        return view('admin.students.index', [
+        return mobile_view('admin.students.index', [
             'students' => $students,
             'stats' => $stats,
             'classLevels' => $classLevels,
@@ -1190,7 +1190,7 @@ class StudentController extends Controller
             ]);
         }
 
-        return view('admin.students.show', compact('student'));
+        return mobile_view('admin.students.show', compact('student'));
     }
 
     /**
@@ -1258,7 +1258,7 @@ class StudentController extends Controller
             }
         }
 
-        return view('admin.students.create', compact('student', 'classrooms', 'classLevels', 'academicYears', 'activeAcademicYear', 'teachers'));
+        return mobile_view('admin.students.create', compact('student', 'classrooms', 'classLevels', 'academicYears', 'activeAcademicYear', 'teachers'));
     }
 
     /**
@@ -1273,7 +1273,7 @@ class StudentController extends Controller
         $academicYears = AcademicYear::orderBy('name', 'desc')->get()->unique('name');
         $teachers = Employee::whereIn('status', ['Active', 'aktif', 'active', 'Aktif'])->orderBy('name')->get();
 
-        return view('admin.students.edit', compact('student', 'classrooms', 'classLevels', 'academicYears', 'activeAcademicYear', 'teachers'));
+        return mobile_view('admin.students.edit', compact('student', 'classrooms', 'classLevels', 'academicYears', 'activeAcademicYear', 'teachers'));
     }
 
     /**

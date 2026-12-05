@@ -99,7 +99,7 @@ class GuestBookController extends Controller
         $colorOptions = GuestBookCategory::colors();
         $popularIcons = GuestBookCategory::popularIcons();
 
-        return view('admin.guest-books.index', compact(
+        return mobile_view('admin.guest-books.index', compact(
             'guests',
             'selectedMonth',
             'selectedYear',

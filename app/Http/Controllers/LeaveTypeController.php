@@ -21,7 +21,7 @@ class LeaveTypeController extends Controller
             ]);
         }
 
-        return view('admin.leave_types.index', compact('leaveTypes'));
+        return mobile_view('admin.leave_types.index', compact('leaveTypes'));
     }
 
     /**

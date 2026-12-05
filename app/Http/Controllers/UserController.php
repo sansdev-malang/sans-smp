@@ -41,7 +41,7 @@ class UserController extends Controller
         }
         $employees = $employeeQuery->orderBy('name')->get();
 
-        return view('admin.users.index', compact('users', 'employees'));
+        return mobile_view('admin.users.index', compact('users', 'employees'));
     }
 
     public function store(Request $request)

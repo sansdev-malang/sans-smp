@@ -101,7 +101,7 @@ class ClassroomController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.classrooms.index', compact(
+        return mobile_view('admin.classrooms.index', compact(
             'classrooms',
             'stats',
             'classLevels',

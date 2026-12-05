@@ -57,7 +57,7 @@ class StudentPermitController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        return view('admin.student-permits.index', compact(
+        return mobile_view('admin.student-permits.index', compact(
             'permits',
             'classrooms',
             'selectedClassroomId',

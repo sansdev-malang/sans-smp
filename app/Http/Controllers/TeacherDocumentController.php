@@ -209,7 +209,7 @@ class TeacherDocumentController extends Controller
         $categories = $this->categories;
         $semesters = ['Tahunan', 'Ganjil', 'Genap'];
 
-        return view('admin.teacher-documents.index', compact(
+        return mobile_view('admin.teacher-documents.index', compact(
             'documents',
             'matrixData',
             'activeTab',

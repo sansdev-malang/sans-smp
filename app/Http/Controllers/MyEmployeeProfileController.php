@@ -25,7 +25,7 @@ class MyEmployeeProfileController extends Controller
         $diplomas = $employee->diplomas->keyBy('level');
         $diplomaLevels = EmployeeDiploma::LEVELS;
 
-        return view('profile.employee', compact('employee', 'diplomas', 'diplomaLevels'));
+        return mobile_view('profile.employee', compact('employee', 'diplomas', 'diplomaLevels'));
     }
 
     public function update(Request $request)

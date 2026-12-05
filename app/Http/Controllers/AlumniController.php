@@ -92,7 +92,7 @@ class AlumniController extends Controller
                 ->withQueryString();
         }
 
-        return view('admin.alumni.index', [
+        return mobile_view('admin.alumni.index', [
             'students' => $students,
             'stats' => $stats,
             'academicYears' => $uniqueAcademicYears,

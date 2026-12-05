@@ -62,6 +62,6 @@ class PayslipController extends Controller
             return $emp;
         })->sortBy('name');
 
-        return view('admin.payslips.index', compact('employees', 'month', 'globalNote', 'periodNote'));
+        return mobile_view('admin.payslips.index', compact('employees', 'month', 'globalNote', 'periodNote'));
     }
 }

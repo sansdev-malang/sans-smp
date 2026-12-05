@@ -246,7 +246,7 @@ class AttendancePercentageReportController extends Controller
             $prevMonth = $monthCarbon->copy()->subMonthNoOverflow()->format('Y-m');
             $nextMonth = $monthCarbon->copy()->addMonthNoOverflow()->format('Y-m');
 
-            return view('attendance-percentage-reports.index', compact(
+            return mobile_view('attendance-percentage-reports.index', compact(
                 'reports',
                 'summary',
                 'unitAveragePercentage',

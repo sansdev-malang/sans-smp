@@ -120,7 +120,7 @@ class BonusReportController extends Controller
                 );
             }
 
-            return view('bonus-reports.index', compact('paginatedReports', 'month', 'startDateReq', 'endDateReq', 'activeSchema', 'totalSemuaBonus', 'positions'));
+            return mobile_view('bonus-reports.index', compact('paginatedReports', 'month', 'startDateReq', 'endDateReq', 'activeSchema', 'totalSemuaBonus', 'positions'));
 
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Gagal memuat rekap bonus dari HRD: ' . $e->getMessage(), [
@@ -374,7 +374,7 @@ class BonusReportController extends Controller
             $reports = collect();
         }
 
-        return view('bonus-reports.employee-index', compact('reports', 'month', 'startDate', 'endDate', 'myActiveShifts'));
+        return mobile_view('bonus-reports.employee-index', compact('reports', 'month', 'startDate', 'endDate', 'myActiveShifts'));
     }
 
     public function export(Request $request)

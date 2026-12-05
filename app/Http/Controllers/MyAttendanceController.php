@@ -36,6 +36,6 @@ class MyAttendanceController extends Controller
 
         $attendances = $query->orderBy('date', 'desc')->get();
 
-        return view('admin.my_attendance', compact('attendances'));
+        return mobile_view('admin.my_attendance', compact('attendances'));
     }
 }

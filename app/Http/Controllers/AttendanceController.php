@@ -29,7 +29,7 @@ class AttendanceController extends Controller
         $hrdUrl = \App\Models\Setting::get('hrd_api_url', config('app.hrd_url', 'http://sans-hrd.test'));
         $user = auth()->user();
         if ($user && $user->role === 'employee' && !$user->employee_id) {
-            return view('admin.attendances.unlinked_employee');
+            return mobile_view('admin.attendances.unlinked_employee');
         }
         $myActiveShifts = [];
 
@@ -314,10 +314,10 @@ class AttendanceController extends Controller
         }
 
         if ($user && $user->role === 'employee' && $user->employee_id) {
-            return view('admin.attendances.calendar', compact('reports', 'month', 'search', 'perPage', 'startDate', 'endDate', 'myActiveShifts'));
+            return mobile_view('admin.attendances.calendar', compact('reports', 'month', 'search', 'perPage', 'startDate', 'endDate', 'myActiveShifts'));
         }
 
-        return view('admin.attendances.index', compact('reports', 'month', 'search', 'perPage', 'startDate', 'endDate', 'positions', 'position'));
+        return mobile_view('admin.attendances.index', compact('reports', 'month', 'search', 'perPage', 'startDate', 'endDate', 'positions', 'position'));
     }
 
     /**

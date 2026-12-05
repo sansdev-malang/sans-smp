@@ -179,7 +179,7 @@ class SpmbCandidateController extends Controller
 
         $academicYears = $academicYearOptions->pluck('value')->toArray();
 
-        return view('admin.spmb-candidates.index', compact(
+        return mobile_view('admin.spmb-candidates.index', compact(
             'candidates', 
             'academicYears', 
             'academicYearOptions', 

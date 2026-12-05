@@ -90,7 +90,7 @@ class PicketScheduleController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.picket-schedules.index', compact(
+        return mobile_view('admin.picket-schedules.index', compact(
             'areas',
             'myPicketToday',
             'pendingSwapsForMe',
@@ -136,7 +136,7 @@ class PicketScheduleController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('admin.picket-schedules.admin', compact(
+        return mobile_view('admin.picket-schedules.admin', compact(
             'areas',
             'employees',
             'schedules',

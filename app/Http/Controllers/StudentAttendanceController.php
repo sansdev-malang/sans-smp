@@ -183,7 +183,7 @@ class StudentAttendanceController extends Controller
         $currentYear = (int) Carbon::now()->year;
         $yearsList = range($currentYear - 3, $currentYear + 2);
 
-        return view('admin.student-attendances.index', compact(
+        return mobile_view('admin.student-attendances.index', compact(
             'classrooms',
             'selectedClassroom',
             'selectedClassroomId',

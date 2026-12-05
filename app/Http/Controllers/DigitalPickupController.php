@@ -154,12 +154,12 @@ class DigitalPickupController extends Controller
 
         if ($request->ajax() || $request->wantsJson() || $request->header('X-Live-Search')) {
             return response()->json([
-                'table_html' => view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate', 'period', 'startDate', 'endDate'))->render(),
+                'table_html' => mobile_view('admin.digital-pickups.table', compact('studentList', 'stats', 'selectedClassroom', 'selectedDate', 'period', 'startDate', 'endDate'))->render(),
                 'stats' => $stats,
             ]);
         }
 
-        return view('admin.digital-pickups.index', compact(
+        return mobile_view('admin.digital-pickups.index', compact(
             'studentList',
             'stats',
             'classrooms',

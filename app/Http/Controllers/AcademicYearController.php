@@ -55,7 +55,7 @@ class AcademicYearController extends Controller
             'total_students' => $totalStudents,
         ];
 
-        return view('admin.academic-years.index', compact('academicYears', 'semesters', 'activeYear', 'activeSemester', 'stats'));
+        return mobile_view('admin.academic-years.index', compact('academicYears', 'semesters', 'activeYear', 'activeSemester', 'stats'));
     }
 
     /**

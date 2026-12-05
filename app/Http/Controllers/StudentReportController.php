@@ -43,7 +43,7 @@ class StudentReportController extends Controller
 
         $reportData = $this->calculateReportData($matchingYearIds);
 
-        return view('admin.reports.students.index', array_merge($reportData, [
+        return mobile_view('admin.reports.students.index', array_merge($reportData, [
             'academicYears' => $uniqueAcademicYears,
             'selectedYear' => $selectedYear,
             'selectedYearId' => $selectedYear?->id,

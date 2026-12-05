@@ -50,7 +50,7 @@ class ParentAnnouncementController extends Controller
             'pinned' => ParentAnnouncement::where('is_pinned', true)->count(),
         ];
 
-        return view('admin.parent-announcements.index', compact(
+        return mobile_view('admin.parent-announcements.index', compact(
             'announcements',
             'classrooms',
             'classroomMap',

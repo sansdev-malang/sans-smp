@@ -22,7 +22,7 @@ class EmployeeTypeController extends Controller
             ]);
         }
 
-        return view('admin.employee_types.index', compact('employeeTypes'));
+        return mobile_view('admin.employee_types.index', compact('employeeTypes'));
     }
 
     /**

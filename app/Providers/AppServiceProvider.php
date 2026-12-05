@@ -48,8 +48,8 @@ class AppServiceProvider extends ServiceProvider
             return Auth::check() && ! in_array(Auth::user()->role, $roles);
         });
 
-        // Share pending leaves & user notifications with header component
-        view()->composer('partials.admin.header', function ($view) {
+        // Share pending leaves & user notifications with header & mobile shell components
+        view()->composer(['partials.admin.header', 'layouts.mobile', 'mobile.menu', 'mobile.admin.dashboard'], function ($view) {
             if (Auth::check()) {
                 $user = Auth::user();
                 $schoolUnit = config('app.school_unit');

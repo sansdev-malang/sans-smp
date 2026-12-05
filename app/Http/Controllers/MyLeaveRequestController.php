@@ -71,7 +71,7 @@ class MyLeaveRequestController extends Controller
             'rejected' => $leaves->where('status', 'Rejected')->count(),
         ];
 
-        return view('employee.leaves.index', compact('leaves', 'leaveTypes', 'stats'));
+        return mobile_view('employee.leaves.index', compact('leaves', 'leaveTypes', 'stats'));
     }
 
     /**

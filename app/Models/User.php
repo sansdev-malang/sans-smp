@@ -60,6 +60,84 @@ class User extends Authenticatable
     }
 
     /**
+     * Get a descriptive, human-friendly role name for display in UI and profile cards.
+     */
+    public function getRoleDisplayName(): string
+    {
+        if ($this->hasRole('super_admin') || $this->role === 'superadmin') {
+            return 'Super Admin';
+        }
+        if ($this->hasRole('admin_sd') || $this->role === 'admin') {
+            return 'Admin SD';
+        }
+        if ($this->hasRole('admin_paud')) {
+            return 'Admin PAUD';
+        }
+        if ($this->hasRole('admin_smp')) {
+            return 'Admin SMP';
+        }
+        if ($this->hasRole('kepala_sekolah')) {
+            return 'Kepala Sekolah';
+        }
+        if ($this->hasRole('waka')) {
+            return 'Wakil Kepala Sekolah';
+        }
+        if ($this->hasRole('pimpinan')) {
+            return 'Pimpinan Yayasan';
+        }
+        if ($this->hasRole('manajemen')) {
+            return 'Manajemen Yayasan';
+        }
+
+        if ($this->employee_id) {
+            return \Illuminate\Support\Facades\Cache::remember('user_role_display_' . $this->id, 60, function () {
+                $assignments = \App\Models\HomeroomAssignment::where('employee_id', $this->employee_id)
+                    ->where('is_active', true)
+                    ->with(['classroom'])
+                    ->get();
+
+                if ($assignments->isNotEmpty()) {
+                    $waliKelas = $assignments->firstWhere('role', 'wali_kelas');
+                    if ($waliKelas && $waliKelas->classroom) {
+                        return 'Wali Kelas ' . $waliKelas->classroom->name;
+                    }
+                    if ($assignments->contains('role', 'guru_mapel')) {
+                        return 'Guru Mapel';
+                    }
+                    if ($assignments->contains('role', 'gpq')) {
+                        return "Guru Al-Qur'an (GPQ)";
+                    }
+                    if ($assignments->contains('role', 'gpk')) {
+                        return 'Guru Pendamping Khusus (GPK)';
+                    }
+                    $guruKelas = $assignments->firstWhere('role', 'guru_kelas');
+                    if ($guruKelas && $guruKelas->classroom) {
+                        return 'Guru Kelas ' . $guruKelas->classroom->name;
+                    }
+                    $tingkat = $assignments->firstWhere('role', 'pendamping_tingkat') ?? $assignments->firstWhere('role', 'koordinator_tingkat');
+                    if ($tingkat) {
+                        return $tingkat->role_label;
+                    }
+                }
+
+                $emp = $this->employee;
+                if ($emp) {
+                    if ($emp->position && !in_array(strtolower($emp->position), ['employee', 'pegawai', 'staff'])) {
+                        return $emp->position;
+                    }
+                    if ($emp->employeeType?->name) {
+                        return $emp->employeeType->name;
+                    }
+                }
+
+                return 'Pegawai';
+            });
+        }
+
+        return ucwords(str_replace('_', ' ', (string) $this->role));
+    }
+
+    /**
      * Check if the user is currently assigned as an active homeroom teacher in the active academic year.
      */
     public function isActiveHomeroomTeacher(): bool

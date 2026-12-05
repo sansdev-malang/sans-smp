@@ -107,7 +107,7 @@ class LeaveRequestController extends Controller
         $employees = Employee::orderBy('name')->get();
         $leaveTypes = \App\Models\LeaveType::orderBy('name')->get();
 
-        return view('admin.leaves.index', compact(
+        return mobile_view('admin.leaves.index', compact(
             'paginatedLeaves',
             'employees',
             'leaveTypes',

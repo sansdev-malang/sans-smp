@@ -64,7 +64,7 @@ class ClassPromotionController extends Controller
 
         $classLevels = ClassLevel::orderBy('order')->get();
 
-        return view('admin.promotions.index', [
+        return mobile_view('admin.promotions.index', [
             'academicYears' => $uniqueAcademicYears,
             'activeAcademicYear' => $activeAcademicYear,
             'sourceYear' => $sourceYear,
