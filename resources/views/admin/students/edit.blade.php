@@ -31,7 +31,7 @@
         </div>
 
         <!-- FORM CONTAINER -->
-        <form action="{{ route('students.update', $student->id) }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('students.update', $student->id, false) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             @include('admin.students._form')

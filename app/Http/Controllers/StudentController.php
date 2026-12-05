@@ -1460,11 +1460,7 @@ class StudentController extends Controller
         }
 
         // Reset GPK & detail kebutuhan khusus jika tipe siswa reguler
-        if (isset($validated['student_type']) && strtoupper(trim($validated['student_type'])) === 'REGULER') {
-            $validated['gpk_employee_id'] = null;
-            $validated['special_needs_type'] = null;
-            $validated['special_needs_notes'] = null;
-        }
+        $this->normalizeStudentTypeFields($validated);
 
         if ($request->hasFile('student_photo')) {
             $optimizer = app(\App\Services\FileOptimizerService::class);
@@ -1706,11 +1702,7 @@ class StudentController extends Controller
         }
 
         // Reset GPK & detail kebutuhan khusus jika tipe siswa reguler
-        if (isset($validated['student_type']) && strtoupper(trim($validated['student_type'])) === 'REGULER') {
-            $validated['gpk_employee_id'] = null;
-            $validated['special_needs_type'] = null;
-            $validated['special_needs_notes'] = null;
-        }
+        $this->normalizeStudentTypeFields($validated);
 
         if ($request->hasFile('student_photo')) {
             $optimizer = app(\App\Services\FileOptimizerService::class);
@@ -1771,6 +1763,27 @@ class StudentController extends Controller
 
         return redirect()->route('students.show', $student->id)
             ->with('success', "Data siswa {$student->full_name} berhasil diperbarui.");
+    }
+
+    /**
+     * Normalize student_type and clear GPK / special-needs fields when switching to REGULER.
+     */
+    private function normalizeStudentTypeFields(array &$validated): void
+    {
+        if (!array_key_exists('student_type', $validated)) {
+            return;
+        }
+
+        $type = strtoupper(trim((string) ($validated['student_type'] ?? '')));
+        if (str_contains($type, 'PDBK') || str_contains($type, 'MBK') || str_contains($type, 'ABK') || str_contains($type, 'KHUSUS') || str_contains($type, 'INKLUSI')) {
+            $validated['student_type'] = 'PDBK';
+            return;
+        }
+
+        $validated['student_type'] = 'REGULER';
+        $validated['gpk_employee_id'] = null;
+        $validated['special_needs_type'] = null;
+        $validated['special_needs_notes'] = null;
     }
 
     /**

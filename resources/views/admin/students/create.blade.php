@@ -31,7 +31,7 @@
         </div>
 
         <!-- FORM CONTAINER -->
-        <form action="{{ route('students.store') }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('students.store', [], false) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @include('admin.students._form')
         </form>
