@@ -503,7 +503,7 @@
         </div>
         @endif
 
-        @if(!$isSuperAdmin && ($empId || !$isAdmin))
+        @if($empId || !$isAdmin)
         <!-- ==========================================
              SEPARATOR SEBELUM AKSES PRIBADI
              ========================================== -->
@@ -513,7 +513,7 @@
              AKSES PRIBADI SAYA (Admin SMP & Pegawai)
              ========================================== -->
         @php
-            $isPersonalActive = Request::routeIs('my-leaves.*', 'picket-schedules.index') || (!$isAdmin && Request::routeIs('attendances.index', 'payslips.*'));
+            $isPersonalActive = Request::routeIs('my-leaves.*', 'my-documents.*', 'picket-schedules.index') || (!$isAdmin && Request::routeIs('attendances.index', 'payslips.*'));
         @endphp
         <div x-data="{ openPersonal: {{ $isPersonalActive ? 'true' : 'false' }} }">
             <button @click="openPersonal = !openPersonal"
@@ -546,6 +546,10 @@
                 <a href="{{ route('my-leaves.index') }}"
                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('my-leaves.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
                     <span>Pengajuan Izin Saya</span>
+                </a>
+                <a href="{{ route('my-documents.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('my-documents.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span>Dokumen Pegawai</span>
                 </a>
                 @endif
 
@@ -634,6 +638,11 @@
                 class="flex items-center gap-2 px-3 py-2 text-xs {{ Request::routeIs('my-employee-profile.*') ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 font-medium' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100' }} transition-colors">
                 <i data-lucide="user" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
                 <span>Profil Pegawai</span>
+            </a>
+            <a href="{{ route('my-documents.index') }}"
+                class="flex items-center gap-2 px-3 py-2 text-xs {{ Request::routeIs('my-documents.*') ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 font-medium' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100' }} transition-colors">
+                <i data-lucide="folder-open" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                <span>Dokumen Pegawai</span>
             </a>
             @endif
 

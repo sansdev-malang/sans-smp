@@ -380,6 +380,9 @@ Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::get('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'employees']);
     Route::get('employees/{id}/mutation-snapshot', [\App\Http\Controllers\Api\HrdApiController::class, 'mutationSnapshot']);
     Route::get('diplomas/{id}/download', [\App\Http\Controllers\Api\HrdApiController::class, 'downloadDiploma']);
+    Route::get('documents/{id}/download', [\App\Http\Controllers\Api\HrdApiController::class, 'downloadEmployeeDocument']);
+    Route::post('documents/from-hrd', [\App\Http\Controllers\Api\HrdApiController::class, 'storeDocumentFromHrd']);
+    Route::post('documents/from-hrd/delete', [\App\Http\Controllers\Api\HrdApiController::class, 'deleteDocumentFromHrd']);
     Route::post('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'store']);
     Route::post('employees/mutate-in', [\App\Http\Controllers\Api\HrdApiController::class, 'mutateIn']);
     Route::post('employees/{id}/mutate-out', [\App\Http\Controllers\Api\HrdApiController::class, 'mutateOut']);
@@ -467,4 +470,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/my-employee-profile/diplomas', [App\Http\Controllers\MyEmployeeProfileController::class, 'storeDiploma'])->name('my-employee-profile.diplomas.store');
     Route::get('/my-employee-profile/diplomas/{level}/download', [App\Http\Controllers\MyEmployeeProfileController::class, 'downloadDiploma'])->name('my-employee-profile.diplomas.download');
     Route::delete('/my-employee-profile/diplomas/{level}', [App\Http\Controllers\MyEmployeeProfileController::class, 'destroyDiploma'])->name('my-employee-profile.diplomas.destroy');
+
+    // Dokumen Pegawai (Ijazah, SK read-only, Lainnya)
+    Route::get('/dokumen-pegawai', [App\Http\Controllers\MyDocumentController::class, 'index'])->name('my-documents.index');
+    Route::post('/dokumen-pegawai/diplomas', [App\Http\Controllers\MyDocumentController::class, 'storeDiploma'])->name('my-documents.diplomas.store');
+    Route::get('/dokumen-pegawai/diplomas/{level}/download', [App\Http\Controllers\MyDocumentController::class, 'downloadDiploma'])->name('my-documents.diplomas.download');
+    Route::delete('/dokumen-pegawai/diplomas/{level}', [App\Http\Controllers\MyDocumentController::class, 'destroyDiploma'])->name('my-documents.diplomas.destroy');
+    Route::post('/dokumen-pegawai/other', [App\Http\Controllers\MyDocumentController::class, 'storeOther'])->name('my-documents.other.store');
+    Route::put('/dokumen-pegawai/other/{id}', [App\Http\Controllers\MyDocumentController::class, 'updateOther'])->name('my-documents.other.update');
+    Route::delete('/dokumen-pegawai/other/{id}', [App\Http\Controllers\MyDocumentController::class, 'destroyOther'])->name('my-documents.other.destroy');
+    Route::get('/dokumen-pegawai/files/{id}/download', [App\Http\Controllers\MyDocumentController::class, 'downloadDocument'])->name('my-documents.download');
 });

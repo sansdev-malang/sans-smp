@@ -69,13 +69,14 @@
         ]));
     }
 
-    if (!$isSuperAdmin && ($empId || !$isAdmin)) {
+    if ($empId || !$isAdmin) {
         $groups['Akses Pribadi Saya'] = array_values(array_filter([
             !$isAdmin ? ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Presensi', 'color' => 'bg-[#009846]/12 text-[#009846]'] : null,
             $empId ? ['route' => 'my-leaves.index', 'icon' => 'calendar-plus', 'label' => 'Izin Saya', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'] : null,
             !$isAdmin ? ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'] : null,
             $showPicketMenu ? ['route' => 'picket-schedules.index', 'icon' => 'zap', 'label' => 'Piket Saya', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'] : null,
             !$isAdmin ? ['route' => 'announcements.index', 'icon' => 'megaphone', 'label' => 'Pengumuman', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'] : null,
+            $empId ? ['route' => 'my-documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen Pegawai', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'] : null,
             $empId ? ['route' => 'my-employee-profile.edit', 'icon' => 'id-card', 'label' => 'Profil Pegawai', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
         ]));
     }

@@ -128,6 +128,11 @@ class Employee extends Model
         return $this->hasMany(EmployeeDiploma::class);
     }
 
+    public function employeeDocuments(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class);
+    }
+
     protected static function booted()
     {
         static::saving(function ($employee) {

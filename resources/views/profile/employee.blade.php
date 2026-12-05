@@ -1,20 +1,6 @@
 <x-admin-layout>
     <div x-data="{ 
-            showEditModal: {{ $errors->any() && !$errors->has('level') && !$errors->has('file') ? 'true' : 'false' }},
-            showDiplomaModal: {{ ($errors->has('level') || $errors->has('file')) ? 'true' : 'false' }},
-            diplomaLevel: '{{ old('level', 'sd') }}',
-            diplomaLabel: '{{ $diplomaLevels[old('level', 'sd')] ?? 'SD / MI' }}',
-            diplomaInstitution: '{{ addslashes(old('institution_name', '')) }}',
-            diplomaYear: '{{ addslashes(old('graduation_year', '')) }}',
-            diplomaNumber: '{{ addslashes(old('diploma_number', '')) }}',
-            openDiplomaUpload(level, label, inst = '', year = '', num = '') {
-                this.diplomaLevel = level;
-                this.diplomaLabel = label;
-                this.diplomaInstitution = inst || '';
-                this.diplomaYear = year || '';
-                this.diplomaNumber = num || '';
-                this.showDiplomaModal = true;
-            },
+            showEditModal: {{ $errors->any() ? 'true' : 'false' }},
             photoPreview: null,
             isSaving: false,
             frontTitle: '{{ addslashes(old('front_title', $employee->front_title)) }}',
@@ -392,149 +378,19 @@
                     </div>
                 </div>
 
-                <!-- BARIS KEEMPAT: DOKUMEN IJAZAH PENDIDIKAN (PDF ONLY SD - S3) -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
-                        <div>
-                            <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wider">
-                                <span class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span>Dokumen Ijazah Pendidikan (Format PDF: SD s/d S3)</span>
-                            </h4>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Unggah pindaian ijazah resmi berformat <strong>.pdf</strong> untuk sinkronisasi Dapodik &amp; HRD Yayasan.</p>
-                        </div>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 shrink-0 self-start sm:self-auto">
-                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                            <span>{{ $diplomas->count() }} / {{ count($diplomaLevels) }} Terunggah</span>
-                        </span>
+                <!-- BARIS KEEMPAT: PINTASAN DOKUMEN PEGAWAI -->
+                <div class="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2.5 text-indigo-800 dark:text-indigo-200">
+                        <i data-lucide="folder-open" class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Kelola berkas <strong>Ijazah PDF, SK Pegawai, &amp; Dokumen Lainnya</strong> kini berada di menu khusus <strong>Dokumen Pegawai</strong>.</span>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                        @foreach($diplomaLevels as $levelKey => $levelLabel)
-                            @php $doc = $diplomas->get($levelKey); @endphp
-                            <div class="flex flex-col justify-between gap-3 p-3.5 rounded-xl border {{ $doc ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30' }}">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="space-y-0.5 min-w-0">
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-bold text-slate-900 dark:text-slate-100">{{ $levelLabel }}</span>
-                                            @if($doc)
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">Terunggah</span>
-                                            @else
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Belum ada</span>
-                                            @endif
-                                        </div>
-                                        @if($doc)
-                                            <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate" title="{{ $doc->original_filename }}">
-                                                {{ $doc->original_filename ?: basename($doc->file_path) }}
-                                                @if($doc->file_size)
-                                                    ({{ number_format($doc->file_size / 1024, 0) }} KB)
-                                                @endif
-                                            </p>
-                                            @if($doc->institution_name || $doc->graduation_year || $doc->diploma_number)
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                                                    {{ collect([$doc->institution_name, $doc->graduation_year ? 'Lulus ' . $doc->graduation_year : null, $doc->diploma_number ? 'No: ' . $doc->diploma_number : null])->filter()->implode(' • ') }}
-                                                </p>
-                                            @endif
-                                        @else
-                                            <p class="text-[11px] text-slate-400 dark:text-slate-500">Belum ada file PDF diunggah.</p>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/50">
-                                    @if($doc)
-                                        <a href="{{ route('my-employee-profile.diplomas.download', ['level' => $levelKey, 'preview' => 1]) }}" target="_blank"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
-                                            <i data-lucide="eye" class="w-3 h-3 text-indigo-600 dark:text-indigo-400"></i>
-                                            <span>Lihat</span>
-                                        </a>
-                                        <a href="{{ route('my-employee-profile.diplomas.download', ['level' => $levelKey]) }}"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-semibold text-white transition">
-                                            <i data-lucide="download" class="w-3 h-3"></i>
-                                            <span>Unduh</span>
-                                        </a>
-                                        <button type="button"
-                                            @click="openDiplomaUpload('{{ $levelKey }}', '{{ addslashes($levelLabel) }}', '{{ addslashes($doc->institution_name ?? '') }}', '{{ addslashes($doc->graduation_year ?? '') }}', '{{ addslashes($doc->diploma_number ?? '') }}')"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer">
-                                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                                            <span>Ganti</span>
-                                        </button>
-                                        <form method="POST" action="{{ route('my-employee-profile.diplomas.destroy', ['level' => $levelKey]) }}" onsubmit="return confirm('Hapus file ijazah {{ $levelLabel }} ini?')" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[11px] font-semibold text-rose-600 dark:text-rose-400 transition cursor-pointer">
-                                                <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                            </button>
-                                        </form>
-                                    @else
-                                        <button type="button"
-                                            @click="openDiplomaUpload('{{ $levelKey }}', '{{ addslashes($levelLabel) }}')"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-slate-200 text-[11px] font-semibold text-white dark:text-slate-900 transition cursor-pointer">
-                                            <i data-lucide="upload" class="w-3 h-3"></i>
-                                            <span>Upload PDF Ijazah</span>
-                                        </button>
-                                    @endif
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
+                    <a href="{{ route('my-documents.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white font-semibold shrink-0 hover:opacity-90">
+                        Buka Dokumen Pegawai
+                    </a>
                 </div>
 
             </div>
         </section>
-
-        <!-- MODAL UPLOAD IJAZAH PDF -->
-        <template x-teleport="body">
-            <div x-show="showDiplomaModal" style="display: none; z-index: 9999;" class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-                <div x-show="showDiplomaModal" x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" @click="showDiplomaModal = false"></div>
-                <div class="flex min-h-full items-center justify-center p-3 sm:p-4 text-center">
-                    <div x-show="showDiplomaModal" x-transition.opacity.scale.95 class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 text-left shadow-2xl transition-all w-full sm:max-w-md border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-50">Upload Ijazah PDF (<span x-text="diplomaLabel"></span>)</h3>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Hanya menerima file PDF (.pdf), maksimal 10 MB.</p>
-                            </div>
-                            <button type="button" @click="showDiplomaModal = false" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                        <form method="POST" action="{{ route('my-employee-profile.diplomas.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3 text-xs">
-                            @csrf
-                            <input type="hidden" name="level" :value="diplomaLevel">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">File PDF Ijazah <span class="text-rose-500">*</span></label>
-                                <input type="file" name="file" accept="application/pdf,.pdf" required
-                                    class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white dark:file:bg-slate-100 dark:file:text-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 bg-white dark:bg-slate-900">
-                                @error('file') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Sekolah / Perguruan Tinggi</label>
-                                <input type="text" name="institution_name" x-model="diplomaInstitution" placeholder="Contoh: Universitas Negeri Malang"
-                                    class="w-full text-xs h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100">
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tahun Lulus</label>
-                                    <input type="text" name="graduation_year" x-model="diplomaYear" placeholder="Contoh: 2018"
-                                        class="w-full text-xs h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Ijazah</label>
-                                    <input type="text" name="diploma_number" x-model="diplomaNumber" placeholder="Nomor seri ijazah"
-                                        class="w-full text-xs h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono">
-                                </div>
-                            </div>
-                            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                                <button type="button" @click="showDiplomaModal = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Batal</button>
-                                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 cursor-pointer">Simpan Ijazah PDF</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </template>
 
         <!-- MODAL FORM EDIT PROFIL -->
         <template x-teleport="body">

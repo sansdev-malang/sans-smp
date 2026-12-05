@@ -27,7 +27,7 @@ class HrdApiController extends Controller
     {
         $schoolUnit = config('app.school_unit');
         
-        $query = Employee::with(['employeeType', 'diplomas', 'user']);
+        $query = Employee::with(['employeeType', 'diplomas', 'employeeDocuments', 'user']);
         
         if ($schoolUnit) {
             $query->where('unit', $schoolUnit);
@@ -47,6 +47,22 @@ class HrdApiController extends Controller
                     'original_filename' => $d->original_filename,
                     'file_size' => $d->file_size,
                     'uploaded_at' => $d->uploaded_at?->toIso8601String(),
+                ];
+            })->values()->all();
+            $data['employee_documents'] = $emp->employeeDocuments->map(function ($doc) {
+                return [
+                    'id' => $doc->id,
+                    'sync_uuid' => $doc->sync_uuid,
+                    'category' => $doc->category,
+                    'title' => $doc->title,
+                    'document_number' => $doc->document_number,
+                    'document_date' => $doc->document_date?->format('Y-m-d'),
+                    'notes' => $doc->notes,
+                    'original_filename' => $doc->original_filename,
+                    'mime_type' => $doc->mime_type,
+                    'file_size' => $doc->file_size,
+                    'uploaded_by' => $doc->uploaded_by,
+                    'uploaded_at' => $doc->uploaded_at?->toIso8601String(),
                 ];
             })->values()->all();
             return $data;
@@ -77,6 +93,194 @@ class HrdApiController extends Controller
             $filename,
             ['Content-Type' => 'application/pdf']
         );
+    }
+
+    /**
+     * Stream / download an employee document (SK / Lainnya) by ID for central HRD.
+     */
+    public function downloadEmployeeDocument($id)
+    {
+        $doc = \App\Models\EmployeeDocument::with('employee')->find($id);
+        if (! $doc || ! $doc->file_path || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($doc->file_path)) {
+            return response()->json(['success' => false, 'message' => 'Dokumen pegawai tidak ditemukan.'], 404);
+        }
+
+        $filename = $doc->original_filename ?: basename($doc->file_path);
+
+        return response()->download(
+            \Illuminate\Support\Facades\Storage::disk('public')->path($doc->file_path),
+            $filename,
+            ['Content-Type' => $doc->mime_type ?: 'application/octet-stream']
+        );
+    }
+
+    /**
+     * Terima unggahan/pembaruan dokumen pegawai (Ijazah, SK, Lainnya) dari HRD Pusat atau mirror unit saudara.
+     */
+    public function storeDocumentFromHrd(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id' => 'required|integer|exists:employees,id',
+            'sync_uuid' => 'nullable|string|max:64',
+            'category' => 'required|in:diploma,sk,other',
+            'level' => 'nullable|string|max:20',
+            'title' => 'required|string|max:255',
+            'institution_name' => 'nullable|string|max:255',
+            'graduation_year' => 'nullable|string|max:20',
+            'diploma_number' => 'nullable|string|max:120',
+            'document_number' => 'nullable|string|max:120',
+            'document_date' => 'nullable|date',
+            'notes' => 'nullable|string',
+            'uploaded_by' => 'nullable|string|max:30',
+            'file' => 'nullable|file|max:10240',
+        ]);
+
+        $employee = Employee::findOrFail($validated['employee_id']);
+        $optimizer = app(\App\Services\FileOptimizerService::class);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+        \App\Services\HrdDocumentSyncService::$skipCentralSync = true;
+        try {
+            if ($validated['category'] === 'diploma') {
+                $level = strtolower((string) ($validated['level'] ?? ''));
+                if (! array_key_exists($level, \App\Models\EmployeeDiploma::LEVELS)) {
+                    return response()->json(['success' => false, 'message' => 'Jenjang ijazah tidak valid.'], 422);
+                }
+
+                $existing = \App\Models\EmployeeDiploma::where('employee_id', $employee->id)
+                    ->where('level', $level)
+                    ->first();
+
+                $filePath = $existing?->file_path;
+                $origName = $existing?->original_filename;
+                $fileSize = $existing?->file_size;
+
+                if ($request->hasFile('file')) {
+                    if ($filePath && $disk->exists($filePath)) {
+                        $disk->delete($filePath);
+                    }
+                    $opt = $optimizer->optimizeAndStoreDocument($request->file('file'), "diplomas/{$employee->id}", $level);
+                    $filePath = $opt['path'];
+                    $origName = $opt['original_filename'];
+                    $fileSize = $opt['file_size'];
+                }
+
+                if (! $filePath) {
+                    return response()->json(['success' => false, 'message' => 'File PDF ijazah wajib dilampirkan.'], 422);
+                }
+
+                $diploma = \App\Models\EmployeeDiploma::updateOrCreate(
+                    ['employee_id' => $employee->id, 'level' => $level],
+                    [
+                        'institution_name' => $validated['institution_name'] ?: ($validated['title'] ?? null),
+                        'graduation_year' => $validated['graduation_year'] ?? null,
+                        'diploma_number' => $validated['diploma_number'] ?? ($validated['document_number'] ?? null),
+                        'file_path' => $filePath,
+                        'original_filename' => $origName,
+                        'file_size' => $fileSize,
+                        'uploaded_at' => now(),
+                    ]
+                );
+
+                return response()->json(['success' => true, 'diploma_id' => $diploma->id]);
+            }
+
+            $syncUuid = $validated['sync_uuid'] ?: ('doc_' . \Illuminate\Support\Str::uuid());
+            $existing = \App\Models\EmployeeDocument::where('employee_id', $employee->id)
+                ->where('sync_uuid', $syncUuid)
+                ->first();
+
+            $filePath = $existing?->file_path;
+            $origName = $existing?->original_filename;
+            $mimeType = $existing?->mime_type ?? 'application/pdf';
+            $fileSize = $existing?->file_size;
+
+            if ($request->hasFile('file')) {
+                if ($filePath && $disk->exists($filePath)) {
+                    $disk->delete($filePath);
+                }
+                $opt = $optimizer->optimizeAndStoreDocument(
+                    $request->file('file'),
+                    "employee-documents/{$employee->id}/{$validated['category']}",
+                    $validated['title']
+                );
+                $filePath = $opt['path'];
+                $origName = $opt['original_filename'];
+                $mimeType = $opt['mime_type'];
+                $fileSize = $opt['file_size'];
+            }
+
+            if (! $filePath) {
+                return response()->json(['success' => false, 'message' => 'File dokumen wajib dilampirkan.'], 422);
+            }
+
+            $doc = \App\Models\EmployeeDocument::updateOrCreate(
+                ['sync_uuid' => $syncUuid, 'employee_id' => $employee->id],
+                [
+                    'category' => $validated['category'],
+                    'title' => $validated['title'],
+                    'document_number' => $validated['document_number'] ?? null,
+                    'document_date' => $validated['document_date'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
+                    'file_path' => $filePath,
+                    'original_filename' => $origName,
+                    'mime_type' => $mimeType,
+                    'file_size' => $fileSize,
+                    'uploaded_by' => $validated['uploaded_by'] ?? 'hrd',
+                    'uploaded_at' => $request->hasFile('file') ? now() : ($existing?->uploaded_at ?? now()),
+                ]
+            );
+
+            return response()->json(['success' => true, 'document_id' => $doc->id, 'sync_uuid' => $doc->sync_uuid]);
+        } finally {
+            \App\Services\HrdDocumentSyncService::$skipCentralSync = false;
+        }
+    }
+
+    /**
+     * Hapus dokumen pegawai atas instruksi HRD Pusat atau sinkronisasi unit saudara.
+     */
+    public function deleteDocumentFromHrd(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id' => 'required|integer|exists:employees,id',
+            'category' => 'required|in:diploma,sk,other',
+            'sync_uuid' => 'nullable|string|max:64',
+            'level' => 'nullable|string|max:20',
+        ]);
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        \App\Services\HrdDocumentSyncService::$skipCentralSync = true;
+        try {
+            if ($validated['category'] === 'diploma' && ! empty($validated['level'])) {
+                $diploma = \App\Models\EmployeeDiploma::where('employee_id', $validated['employee_id'])
+                    ->where('level', $validated['level'])
+                    ->first();
+                if ($diploma) {
+                    if ($diploma->file_path && $disk->exists($diploma->file_path)) {
+                        $disk->delete($diploma->file_path);
+                    }
+                    $diploma->delete();
+                }
+                return response()->json(['success' => true]);
+            }
+
+            if (! empty($validated['sync_uuid'])) {
+                $doc = \App\Models\EmployeeDocument::where('employee_id', $validated['employee_id'])
+                    ->where('sync_uuid', $validated['sync_uuid'])
+                    ->first();
+                if ($doc) {
+                    if ($doc->file_path && $disk->exists($doc->file_path)) {
+                        $disk->delete($doc->file_path);
+                    }
+                    $doc->delete();
+                }
+            }
+
+            return response()->json(['success' => true]);
+        } finally {
+            \App\Services\HrdDocumentSyncService::$skipCentralSync = false;
+        }
     }
 
     /**
