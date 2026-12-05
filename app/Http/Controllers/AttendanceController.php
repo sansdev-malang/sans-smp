@@ -256,7 +256,9 @@ class AttendanceController extends Controller
             $position = $request->input('position');
 
             if (!$needsEmployeeData) {
-                $positions = \App\Models\Employee::whereNotNull('position')
+                $positions = \App\Models\Employee::notMutatedOut()
+                    ->where('status', '!=', 'Inactive')
+                    ->whereNotNull('position')
                     ->where('position', '!=', '')
                     ->distinct()
                     ->pluck('position')
@@ -307,7 +309,7 @@ class AttendanceController extends Controller
             $reports = $this->buildLocalMatrixFallback($monthCarbon, $user, $search, $position ?? null);
             $startDate = $monthCarbon->copy()->startOfMonth();
             $endDate = $monthCarbon->copy()->endOfMonth();
-            $positions = \App\Models\Employee::whereNotNull('position')->distinct()->pluck('position')->sort()->values();
+            $positions = \App\Models\Employee::notMutatedOut()->where('status', '!=', 'Inactive')->whereNotNull('position')->distinct()->pluck('position')->sort()->values();
             $position = null;
         }
 
@@ -326,7 +328,7 @@ class AttendanceController extends Controller
         $start = $monthCarbon->copy()->startOfMonth();
         $end = $monthCarbon->copy()->endOfMonth();
 
-        $empQuery = \App\Models\Employee::query();
+        $empQuery = \App\Models\Employee::notMutatedOut()->where('status', '!=', 'Inactive');
         if ($user && $user->role === 'employee' && $user->employee_id) {
             $empQuery->where('id', $user->employee_id);
         } else {
