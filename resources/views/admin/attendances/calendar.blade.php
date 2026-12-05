@@ -37,6 +37,21 @@
         }
     </style>
     <div class="p-6 space-y-6 w-full relative" x-data="{
+        hoverHint: {
+            show: false,
+            x: 0,
+            y: 0,
+        },
+        showHoverHint(e) {
+            if (this.tooltip.show) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            this.hoverHint.x = Math.max(52, Math.min(rect.left + rect.width / 2, window.innerWidth - 52));
+            this.hoverHint.y = Math.max(32, rect.top - 6);
+            this.hoverHint.show = true;
+        },
+        hideHoverHint() {
+            this.hoverHint.show = false;
+        },
         tooltipTimer: null,
         tooltip: {
             show: false,
@@ -113,7 +128,7 @@
                 this.tooltip.activeCell = key;
             }
         }
-    }" x-ref="container" @click="hideTooltip()">
+    }" x-ref="container" @click="hideTooltip()" @scroll.window="hideHoverHint(); hideTooltip()" @keydown.escape.window="hideTooltip()">
         <!-- DATA KEHADIRAN / PAGE TITLE -->
         <section class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 sm:gap-3">
             <div class="flex flex-col gap-0.5">
@@ -626,11 +641,11 @@
                                     @endphp
 
                                     <div
-                                        @mouseenter="showTooltip($event, @js($cellData))"
-                                        @mouseleave="hideTooltip()"
-                                        @click.stop="toggleTooltip($event, @js($cellData))"
+                                        @mouseenter="showHoverHint($event)"
+                                        @mouseleave="hideHoverHint()"
+                                        @click.stop="hideHoverHint(); toggleTooltip($event, @js($cellData))"
                                         class="group relative flex min-h-[28px] sm:min-h-[34px] items-center justify-center px-0.5 sm:px-1 transition-all {{ $isToday ? 'bg-slate-950 text-white dark:bg-slate-100 dark:text-slate-900 rounded-[200px] font-bold shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-900/80 rounded-lg' }} {{ $isInCutoff ? 'opacity-100 font-semibold' : 'opacity-30 hover:opacity-100' }} cursor-pointer">
-                                        @if($isPicket)
+                                        @if($isPicket && !$isFuture)
                                             <span class="absolute -top-1 -right-0.5 flex h-2 w-2 z-10 pointer-events-none" title="Piket: {{ $picketArea }}">
                                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
@@ -786,7 +801,17 @@
             </aside>
         </section>
 
-        <!-- RICH TOOLTIP CARD (Identical to Admin Matrix) -->
+        <!-- HOVER HINT TOOLTIP -->
+        <div
+            x-show="hoverHint.show && !tooltip.show"
+            x-cloak
+            :style="`position: fixed; left: ${hoverHint.x}px; top: ${hoverHint.y}px; transform: translate(-50%, -100%); z-index: 9998;`"
+            class="pointer-events-none px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[10px] font-semibold shadow-lg whitespace-nowrap border border-slate-700/60"
+        >
+            Lihat detail
+        </div>
+
+        <!-- RICH DETAIL POPUP (CLICK) -->
         <div 
             x-show="tooltip.show"
             x-transition:enter="transition ease-out duration-100"
@@ -795,8 +820,9 @@
             x-transition:leave="transition ease-in duration-75"
             x-transition:leave-start="opacity-100 scale-100"
             x-transition:leave-end="opacity-0 scale-95"
+            @click.outside="hideTooltip()"
             :style="`left: ${tooltip.x}px; top: ${tooltip.y}px; transform: translate(-50%, ${tooltip.placement === 'bottom' ? '0%' : '-100%'});`"
-            class="fixed z-50 pointer-events-none w-[285px] max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 text-left text-xs select-none backdrop-blur-sm"
+            class="fixed z-50 pointer-events-auto w-[285px] max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 text-left text-xs backdrop-blur-sm"
             style="display: none;"
             @click.stop
         >
@@ -813,7 +839,12 @@
             <div class="border-b border-slate-100 dark:border-slate-800 pb-2 mb-2.5">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <span class="font-bold text-[12px] text-slate-900 dark:text-slate-100 truncate" x-text="tooltip.data?.employee?.name"></span>
-                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 truncate max-w-[100px]" x-text="tooltip.data?.employee?.unit"></span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[85px]" x-text="tooltip.data?.employee?.unit"></span>
+                        <button type="button" @click.stop="hideTooltip()" class="w-5 h-5 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 cursor-pointer" title="Tutup">
+                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                     <div class="flex items-center gap-1.5 truncate">

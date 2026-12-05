@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'hrd.api' => \App\Http\Middleware\VerifyHrdApiToken::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureEmployeeAccountActive::class,
+        ]);
+
         $middleware->validateCsrfTokens(except: [
             'api/v1/hrd/*',
             'api/spmb-webhook',

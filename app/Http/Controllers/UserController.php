@@ -12,7 +12,10 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::with('employee');
+        $query = User::with('employee')->whereDoesntHave('employee', function ($q) {
+            $q->where('status', 'Inactive')
+              ->where('notes', 'like', '[Mutasi] Dipindahkan%');
+        });
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -32,7 +35,7 @@ class UserController extends Controller
         
         // Fetch all employees in this unit to link to accounts
         $schoolUnit = config('app.school_unit');
-        $employeeQuery = Employee::query();
+        $employeeQuery = Employee::notMutatedOut();
         if ($schoolUnit) {
             $employeeQuery->where('unit', $schoolUnit);
         }

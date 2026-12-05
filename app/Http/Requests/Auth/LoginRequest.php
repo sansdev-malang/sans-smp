@@ -72,6 +72,22 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && $user->employee_id) {
+            $employee = \App\Models\Employee::find($user->employee_id);
+            if ($employee && strtolower(trim((string) $employee->status)) === 'inactive') {
+                Auth::logout();
+                $msg = 'Akun pegawai Anda di unit ini sudah tidak aktif.';
+                if (! empty($employee->notes) && preg_match('/\[Mutasi\]\s*([^\r\n]+)/i', $employee->notes, $matches)) {
+                    $msg = trim($matches[1]) . ' Silakan login melalui portal unit tujuan.';
+                }
+
+                throw ValidationException::withMessages([
+                    'email' => $msg,
+                ]);
+            }
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

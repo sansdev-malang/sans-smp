@@ -18,7 +18,32 @@ class EmployeeObserver
      */
     public function saved(Employee $employee)
     {
+        $this->syncInactiveAccount($employee);
         $this->clearCentralCache($employee);
+    }
+
+    /**
+     * Invalidate active sessions when an employee becomes Inactive so their account cannot stay logged in.
+     */
+    protected function syncInactiveAccount(Employee $employee): void
+    {
+        if (strtolower(trim((string) $employee->status)) !== 'inactive') {
+            return;
+        }
+
+        try {
+            $users = \App\Models\User::where('employee_id', $employee->id)->get();
+            foreach ($users as $user) {
+                $user->forceFill(['remember_token' => null])->saveQuietly();
+                try {
+                    \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+                } catch (\Throwable $e) {
+                    // Ignore if session driver is not database
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed syncing inactive employee sessions: ' . $e->getMessage());
+        }
     }
 
     /**

@@ -833,6 +833,16 @@ class HrdApiController extends Controller
 
         if (\Illuminate\Support\Facades\Auth::guard('web')->attempt($credentials)) {
             $user = \Illuminate\Support\Facades\Auth::guard('web')->user();
+            if ($user && $user->employee_id) {
+                $emp = Employee::find($user->employee_id);
+                if ($emp && strtolower(trim((string) $emp->status)) === 'inactive') {
+                    \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akun pegawai di unit ini sudah nonaktif.',
+                    ], 403);
+                }
+            }
             return response()->json([
                 'success' => true,
                 'role' => $user->role ?? 'teacher',
@@ -975,6 +985,305 @@ class HrdApiController extends Controller
                 'schedules' => $schedules,
                 'swaps' => $swaps,
             ]
+        ]);
+    }
+
+    /**
+     * Get full mutation snapshot (biodata, photo, diplomas, user credentials hash) for cross-unit transfer.
+     */
+    public function mutationSnapshot($id)
+    {
+        $employee = Employee::with(['employeeType', 'diplomas', 'user'])->find($id);
+        if (!$employee) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pegawai tidak ditemukan di unit asal.',
+            ], 404);
+        }
+
+        if (strtolower(trim((string) $employee->status)) === 'inactive') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pegawai yang sudah berstatus Nonaktif tidak dapat dimutasi.',
+            ], 422);
+        }
+
+        $rawAttrs = $employee->getAttributes();
+        $rawAttrs['employee_type_code'] = $employee->employeeType?->code;
+
+        $photoPayload = null;
+        if (!empty($employee->photo)) {
+            $photoPath = str_contains($employee->photo, 'photos/') ? $employee->photo : 'photos/' . ltrim($employee->photo, '/');
+            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($photoPath)) {
+                $photoPayload = [
+                    'filename' => basename($photoPath),
+                    'content_base64' => base64_encode(\Illuminate\Support\Facades\Storage::disk('public')->get($photoPath)),
+                ];
+            }
+        }
+
+        $diplomasPayload = $employee->diplomas->map(function ($d) {
+            $content = null;
+            if (!empty($d->file_path) && \Illuminate\Support\Facades\Storage::disk('public')->exists($d->file_path)) {
+                $content = base64_encode(\Illuminate\Support\Facades\Storage::disk('public')->get($d->file_path));
+            }
+            return [
+                'level' => $d->level,
+                'institution_name' => $d->institution_name,
+                'graduation_year' => $d->graduation_year,
+                'diploma_number' => $d->diploma_number,
+                'original_filename' => $d->original_filename,
+                'file_size' => $d->file_size,
+                'uploaded_at' => $d->uploaded_at?->toDateTimeString(),
+                'content_base64' => $content,
+            ];
+        })->values()->all();
+
+        $userPayload = null;
+        if ($employee->user) {
+            $userPayload = [
+                'name' => $employee->user->name,
+                'email' => $employee->user->email,
+                'password_hash' => $employee->user->getAttributes()['password'] ?? null,
+                'role' => $employee->user->role,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'employee' => $rawAttrs,
+                'photo' => $photoPayload,
+                'diplomas' => $diplomasPayload,
+                'user' => $userPayload,
+            ],
+        ]);
+    }
+
+    /**
+     * Receive a mutated employee into this unit database (clone biodata, photo, diplomas, and account).
+     */
+    public function mutateIn(Request $request)
+    {
+        $request->validate([
+            'employee' => 'required|array',
+            'employee.name' => 'required|string|max:255',
+            'employee.gender' => 'required|in:Male,Female,L,P',
+            'employee.email' => 'nullable|email|max:255',
+            'employee.employee_type_code' => 'required|string',
+            'photo' => 'nullable|array',
+            'photo.filename' => 'nullable|string',
+            'photo.content_base64' => 'nullable|string',
+            'diplomas' => 'nullable|array',
+            'user' => 'nullable|array',
+        ]);
+
+        $empInput = $request->input('employee', []);
+        $photoData = $request->input('photo');
+        $diplomas = $request->input('diplomas', []);
+        $userPayload = $request->input('user');
+        $type = \App\Models\EmployeeType::where('code', $empInput['employee_type_code'])->first();
+        if (!$type) {
+            return response()->json([
+                'success' => false,
+                'message' => "Tipe pegawai '{$empInput['employee_type_code']}' tidak ditemukan di unit tujuan.",
+            ], 422);
+        }
+
+        $zktecoUid = !empty($empInput['zkteco_uid']) ? trim((string) $empInput['zkteco_uid']) : null;
+        $email = !empty($empInput['email']) ? strtolower(trim((string) $empInput['email'])) : null;
+
+        if ($zktecoUid) {
+            $activeUidConflict = Employee::where('zkteco_uid', $zktecoUid)
+                ->where('status', '!=', 'Inactive')
+                ->first();
+            if ($activeUidConflict) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "UID ZKTeco {$zktecoUid} masih aktif digunakan oleh {$activeUidConflict->name} di unit tujuan.",
+                ], 422);
+            }
+        }
+
+        if ($email) {
+            $activeEmailConflict = Employee::whereRaw('LOWER(email) = ?', [$email])
+                ->where('status', '!=', 'Inactive')
+                ->first();
+            if ($activeEmailConflict) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Email {$email} masih aktif digunakan oleh {$activeEmailConflict->name} di unit tujuan.",
+                ], 422);
+            }
+        }
+
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($empInput, $photoData, $diplomas, $userPayload, $type, $zktecoUid, $email) {
+            if ($zktecoUid) {
+                Employee::where('zkteco_uid', $zktecoUid)
+                    ->where('status', 'Inactive')
+                    ->update(['zkteco_uid' => null]);
+            }
+
+            $fillableMap = array_flip((new Employee())->getFillable());
+            $empAttrs = array_intersect_key($empInput, $fillableMap);
+            unset($empAttrs['photo']);
+
+            $empAttrs['employee_type_id'] = $type->id;
+            $empAttrs['unit'] = config('app.school_unit', $empInput['unit'] ?? 'smp');
+            $empAttrs['status'] = 'Active';
+            $empAttrs['email'] = $email;
+            $empAttrs['zkteco_uid'] = $zktecoUid;
+
+            if (!empty($photoData['content_base64'])) {
+                $decoded = base64_decode($photoData['content_base64'], true);
+                if ($decoded !== false) {
+                    $ext = pathinfo((string) ($photoData['filename'] ?? ''), PATHINFO_EXTENSION) ?: 'webp';
+                    $ext = preg_replace('/[^a-zA-Z0-9]/', '', $ext) ?: 'webp';
+                    $photoRelPath = 'photos/' . uniqid('mut_') . '.' . strtolower($ext);
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($photoRelPath, $decoded);
+                    $empAttrs['photo'] = $photoRelPath;
+                }
+            }
+
+            $newEmployee = Employee::create($empAttrs);
+
+            foreach ($diplomas as $dip) {
+                if (empty($dip['level']) || empty($dip['content_base64'])) {
+                    continue;
+                }
+                $pdfBytes = base64_decode($dip['content_base64'], true);
+                if ($pdfBytes === false) {
+                    continue;
+                }
+                $dipRelPath = "diplomas/{$newEmployee->id}/{$dip['level']}_" . uniqid() . '.pdf';
+                \Illuminate\Support\Facades\Storage::disk('public')->put($dipRelPath, $pdfBytes);
+
+                \App\Models\EmployeeDiploma::updateOrCreate(
+                    ['employee_id' => $newEmployee->id, 'level' => $dip['level']],
+                    [
+                        'institution_name' => $dip['institution_name'] ?? null,
+                        'graduation_year' => $dip['graduation_year'] ?? null,
+                        'diploma_number' => $dip['diploma_number'] ?? null,
+                        'file_path' => $dipRelPath,
+                        'original_filename' => $dip['original_filename'] ?? ($dip['level'] . '.pdf'),
+                        'file_size' => $dip['file_size'] ?? strlen($pdfBytes),
+                        'uploaded_at' => $dip['uploaded_at'] ?? now(),
+                    ]
+                );
+            }
+
+            $accountEmail = !empty($userPayload['email']) ? strtolower(trim((string) $userPayload['email'])) : $email;
+            $accountCreated = false;
+
+            if ($accountEmail) {
+                $incomingRole = strtolower((string) ($userPayload['role'] ?? 'employee'));
+                $targetRole = in_array($incomingRole, ['kepala_sekolah', 'waka', 'pimpinan', 'manajemen', 'guru', 'wali_kelas', 'employee'], true)
+                    ? $incomingRole
+                    : 'employee';
+
+                $unitUser = \App\Models\User::whereRaw('LOWER(email) = ?', [$accountEmail])->first();
+                $passwordHash = $userPayload['password_hash'] ?? null;
+
+                if ($unitUser) {
+                    $updateData = [
+                        'name' => $newEmployee->raw_name,
+                        'employee_id' => $newEmployee->id,
+                    ];
+                    if (!in_array($unitUser->role, ['super_admin', 'admin_paud', 'admin_sd', 'admin_smp'], true)) {
+                        $updateData['role'] = $targetRole;
+                    }
+                    $unitUser->update($updateData);
+                } else {
+                    $unitUser = \App\Models\User::create([
+                        'name' => $newEmployee->raw_name,
+                        'email' => $accountEmail,
+                        'password' => bcrypt('sans1234'),
+                        'role' => $targetRole,
+                        'employee_id' => $newEmployee->id,
+                    ]);
+                }
+
+                if ($passwordHash) {
+                    \Illuminate\Support\Facades\DB::table('users')
+                        ->where('id', $unitUser->id)
+                        ->update(['password' => $passwordHash]);
+                }
+
+                $accountCreated = true;
+            }
+
+            return [
+                'employee' => $newEmployee->load('employeeType'),
+                'account_created' => $accountCreated,
+            ];
+        });
+
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data pegawai hasil mutasi berhasil dibuat di unit tujuan.',
+            'data' => $result['employee'],
+            'account_created' => $result['account_created'],
+        ], 201);
+    }
+
+    /**
+     * Deactivate an employee in the origin unit upon mutation without cascading deletes of history.
+     */
+    public function mutateOut(Request $request, $id)
+    {
+        $employee = Employee::find($id);
+        if (!$employee) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pegawai asal tidak ditemukan.',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'to_unit_name' => 'required|string|max:100',
+            'mutation_date' => 'required|date',
+            'sk_number' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($employee, $validated) {
+            $tmtFormatted = Carbon::parse($validated['mutation_date'])->format('d-m-Y');
+            $mutationLine = "[Mutasi] Dipindahkan ke Unit {$validated['to_unit_name']} per {$tmtFormatted}";
+            if (!empty($validated['sk_number'])) {
+                $mutationLine .= " (SK: {$validated['sk_number']})";
+            }
+            if (!empty($validated['notes'])) {
+                $mutationLine .= " - {$validated['notes']}";
+            }
+
+            $existingNotes = trim((string) ($employee->notes ?? ''));
+            $combinedNotes = $existingNotes !== '' ? ($mutationLine . "\n" . $existingNotes) : $mutationLine;
+
+            $employee->update([
+                'status' => 'Inactive',
+                'notes' => $combinedNotes,
+            ]);
+
+            $prevDay = Carbon::parse($validated['mutation_date'])->subDay()->toDateString();
+            \App\Models\PicketSchedule::where('employee_id', $employee->id)
+                ->where(function ($q) use ($validated) {
+                    $q->whereNull('end_date')
+                      ->orWhere('end_date', '>=', $validated['mutation_date']);
+                })
+                ->update(['end_date' => $prevDay]);
+
+            \App\Models\HomeroomAssignment::where('employee_id', $employee->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+        });
+
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pegawai di unit asal berhasil dinonaktifkan untuk mutasi.',
         ]);
     }
 

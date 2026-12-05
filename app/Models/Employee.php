@@ -86,6 +86,18 @@ class Employee extends Model
     }
 
     /**
+     * Exclude archived Inactive records that were mutated out to another unit.
+     */
+    public function scopeNotMutatedOut($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('status', '!=', 'Inactive')
+              ->orWhereNull('notes')
+              ->orWhere('notes', 'not like', '[Mutasi] Dipindahkan%');
+        });
+    }
+
+    /**
      * Get the attendances for the employee.
      */
     public function attendances(): HasMany

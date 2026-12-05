@@ -1,5 +1,5 @@
 <x-admin-layout>
-    <div class="p-3.5 sm:p-5 lg:p-6 space-y-3 sm:space-y-4" x-data="attendanceLogs" @scroll.window="hideMatrixTooltip()">
+    <div class="p-3.5 sm:p-5 lg:p-6 space-y-3 sm:space-y-4" x-data="attendanceLogs" @scroll.window="hideHoverHint(); hideMatrixTooltip()" @keydown.escape.window="hideMatrixTooltip()">
         
          <!-- HEADER -->
         <section class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -212,6 +212,7 @@
                                     $statusName = $detail['status'] ?? '';
                                     $isReward = $statusName === 'Reward Libur' || !empty($detail['is_reward_holiday']);
                                     $isFuture = $dateStr > date('Y-m-d');
+                                    $showPicketBadge = $isPicket && !$isFuture;
                                     $isKedinasanStatus = $statusName === 'Dinas' || 
                                         str_contains(strtolower($statusName), 'dinas') || 
                                         str_contains(strtolower($statusName), 'kedinasan');
@@ -340,18 +341,18 @@
                                     }
                                 @endphp
                                 <td class="group/cell py-0.5 px-0.5 text-center border-r border-slate-50 dark:border-slate-800/30 cursor-pointer transition-all duration-75 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:ring-1.5 hover:ring-inset hover:ring-indigo-400 dark:hover:ring-indigo-500/70 {{ $date->isSunday() ? 'bg-red-50/30 dark:bg-red-950/10' : '' }}"
-                                    @mouseenter="showMatrixTooltip($event, @js($cellData))"
-                                    @mouseleave="hideMatrixTooltip()"
-                                    @click.stop="toggleMatrixTooltip($event, @js($cellData))">
+                                    @mouseenter="showHoverHint($event)"
+                                    @mouseleave="hideHoverHint()"
+                                    @click.stop="hideHoverHint(); toggleMatrixTooltip($event, @js($cellData))">
                                     @if($detail)
                                         @if(($detail['bonus_nominal'] ?? 0) > 0)
                                             @php 
                                                 $nominal = $detail['bonus_nominal'];
                                                 $shortNominal = ($nominal >= 1000) ? ($nominal / 1000) . 'k' : $nominal;
                                             @endphp
-                                            <div class="relative mx-auto w-7 h-5 flex items-center justify-center bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold text-[9px] rounded border group-hover/cell:scale-110 group-hover/cell:shadow-xs transition-transform duration-75 {{ $isPicket ? 'border-amber-400 dark:border-amber-500 shadow-sm' : 'border-emerald-200 dark:border-emerald-800/50' }}">
+                                            <div class="relative mx-auto w-7 h-5 flex items-center justify-center bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold text-[9px] rounded border group-hover/cell:scale-110 group-hover/cell:shadow-xs transition-transform duration-75 {{ $showPicketBadge ? 'border-amber-400 dark:border-amber-500 shadow-sm' : 'border-emerald-200 dark:border-emerald-800/50' }}">
                                                 {{ $shortNominal }}
-                                                @if($isPicket)
+                                                @if($showPicketBadge)
                                                     <span class="absolute -top-1 -right-1 flex h-2 w-2">
                                                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                                         <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
@@ -360,11 +361,11 @@
                                             </div>
                                         @else
                                             @if($dateStr > date('Y-m-d'))
-                                                <div class="mx-auto flex items-center justify-center text-slate-300 dark:text-slate-700 font-medium text-[9px] group-hover/cell:scale-110 transition-transform duration-75 {{ $isPicket ? 'text-amber-500 font-bold' : '' }}">-</div>
+                                                <div class="mx-auto flex items-center justify-center text-slate-300 dark:text-slate-700 font-medium text-[9px] group-hover/cell:scale-110 transition-transform duration-75 {{ $showPicketBadge ? 'text-amber-500 font-bold' : '' }}">-</div>
                                             @else
-                                                <div class="relative mx-auto w-7 h-5 flex items-center justify-center bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold text-[9px] rounded border group-hover/cell:scale-110 group-hover/cell:shadow-xs transition-transform duration-75 {{ $isPicket ? 'border-amber-400 dark:border-amber-500' : 'border-red-200 dark:border-red-800/50' }}">
+                                                <div class="relative mx-auto w-7 h-5 flex items-center justify-center bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-bold text-[9px] rounded border group-hover/cell:scale-110 group-hover/cell:shadow-xs transition-transform duration-75 {{ $showPicketBadge ? 'border-amber-400 dark:border-amber-500' : 'border-red-200 dark:border-red-800/50' }}">
                                                     0k
-                                                    @if($isPicket)
+                                                    @if($showPicketBadge)
                                                         <span class="absolute -top-1 -right-1 flex h-2 w-2">
                                                             <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                                                         </span>
@@ -494,7 +495,7 @@
                                 <div class="aspect-square border border-slate-100 dark:border-slate-800/40 rounded-lg p-0.5 sm:p-1 flex flex-col justify-between relative cursor-default"
                                      :class="[
                                          day.isCurrentMonth ? (day.dateStr && new Date(day.dateStr).getDay() === 0 ? 'bg-red-50/50 dark:bg-red-95/15' : 'bg-white dark:bg-slate-900') : 'bg-slate-50/50 dark:bg-slate-955/20 opacity-40',
-                                         (selectedReport && selectedReport.daily_details[day.dateStr] && selectedReport.daily_details[day.dateStr].is_picket) ? 'border-amber-400 dark:border-amber-500/80 ring-1 ring-amber-400/30' : ''
+                                         (selectedReport && selectedReport.daily_details[day.dateStr] && selectedReport.daily_details[day.dateStr].is_picket && day.dateStr <= todayDateStr) ? 'border-amber-400 dark:border-amber-500/80 ring-1 ring-amber-400/30' : ''
                                      ]">
                                      
                                     <!-- Header Tanggal & Picket Icon -->
@@ -505,7 +506,7 @@
                                                   (new Date(day.dateStr).getDay() === 0) ? 'text-red-505 font-bold' : ''
                                               ]"
                                               x-text="day.day"></span>
-                                        <template x-if="selectedReport && selectedReport.daily_details[day.dateStr] && selectedReport.daily_details[day.dateStr].is_picket">
+                                        <template x-if="selectedReport && selectedReport.daily_details[day.dateStr] && selectedReport.daily_details[day.dateStr].is_picket && day.dateStr <= todayDateStr">
                                             <span class="text-[9px] leading-none text-amber-500 dark:text-amber-400 font-bold">⚡</span>
                                         </template>
                                     </div>
@@ -568,12 +569,23 @@
             </div>
         </div>
 
-        <!-- FLOATING RICH TOOLTIP CARD -->
+        <!-- HOVER HINT TOOLTIP -->
+        <div
+            x-show="hoverHint.show && !matrixTooltip.show"
+            x-cloak
+            :style="`position: fixed; left: ${hoverHint.x}px; top: ${hoverHint.y}px; transform: translate(-50%, -100%); z-index: 9998;`"
+            class="pointer-events-none px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[10px] font-semibold shadow-lg whitespace-nowrap border border-slate-700/60"
+        >
+            Lihat detail
+        </div>
+
+        <!-- FLOATING RICH DETAIL POPUP (CLICK) -->
         <div 
             x-show="matrixTooltip.show && matrixTooltip.data"
             x-cloak
+            @click.outside="hideMatrixTooltip()"
             :style="`position: fixed; left: ${matrixTooltip.x}px; top: ${matrixTooltip.y}px; transform: translate(-50%, ${matrixTooltip.placement === 'bottom' ? '0%' : '-100%'}); z-index: 9999;`"
-            class="pointer-events-none w-[285px] max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 text-left text-xs select-none backdrop-blur-sm"
+            class="pointer-events-auto w-[285px] max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl p-3.5 text-left text-xs backdrop-blur-sm"
         >
             <!-- Pointer Arrow -->
             <div 
@@ -588,7 +600,12 @@
             <div class="border-b border-slate-100 dark:border-slate-800 pb-2 mb-2.5">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <span class="font-bold text-[12px] text-slate-900 dark:text-slate-100 truncate" x-text="matrixTooltip.data?.employee?.name"></span>
-                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 truncate max-w-[100px]" x-text="matrixTooltip.data?.employee?.unit"></span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[85px]" x-text="matrixTooltip.data?.employee?.unit"></span>
+                        <button type="button" @click.stop="hideMatrixTooltip()" class="w-5 h-5 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 cursor-pointer" title="Tutup">
+                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                     <div class="flex items-center gap-1.5 truncate">
@@ -713,8 +730,20 @@
             endDateStr: '{{ \Carbon\Carbon::parse($endDateReq)->translatedFormat("d M Y") }}',
             cycleDates: @json($cycleDateData),
             calendarDays: [],
+            todayDateStr: '{{ date('Y-m-d') }}',
             stats: { hadir: 0, telat: 0, alfa: 0, izin: 0, off: 0 },
             
+            hoverHint: { show: false, x: 0, y: 0 },
+            showHoverHint(e) {
+                if (this.matrixTooltip.show) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                this.hoverHint.x = Math.max(52, Math.min(rect.left + rect.width / 2, window.innerWidth - 52));
+                this.hoverHint.y = Math.max(32, rect.top - 6);
+                this.hoverHint.show = true;
+            },
+            hideHoverHint() {
+                this.hoverHint.show = false;
+            },
             // Rich Matrix Tooltip State & Handlers
             matrixTooltipTimer: null,
             matrixTooltip: {

@@ -17,7 +17,7 @@ class EmployeeController extends Controller
      */
     public function index(Request $request)
     {
-                $query = Employee::query();
+                $query = Employee::notMutatedOut();
 
 
 
@@ -73,7 +73,7 @@ class EmployeeController extends Controller
 
         $employees = $query->with('employeeType')->orderBy('name', 'asc')->paginate($perPage)->withQueryString();
         $employeeTypes = \App\Models\EmployeeType::all();
-        $positions = Employee::select('position')->whereNotNull('position')->where('position', '!=', '')->distinct()->pluck('position');
+        $positions = Employee::notMutatedOut()->select('position')->whereNotNull('position')->where('position', '!=', '')->distinct()->pluck('position');
 
         if ($request->wantsJson() && !$request->hasHeader('X-Live-Search')) {
             return response()->json([
@@ -586,7 +586,7 @@ class EmployeeController extends Controller
 
     public function generateAccounts()
     {
-        $employees = \App\Models\Employee::whereNotNull('email')->where('email', '!=', '')->doesntHave('user')->get();
+        $employees = \App\Models\Employee::notMutatedOut()->whereNotNull('email')->where('email', '!=', '')->doesntHave('user')->get();
         $count = 0;
 
         foreach ($employees as $employee) {
@@ -662,7 +662,7 @@ class EmployeeController extends Controller
 
     private function getFilteredEmployees(Request $request)
     {
-        $query = Employee::query();
+        $query = Employee::notMutatedOut();
 
         // Search filter
         if ($request->filled('search')) {

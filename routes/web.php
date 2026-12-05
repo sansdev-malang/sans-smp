@@ -378,8 +378,11 @@ Route::middleware(['auth', 'verified', 'role:super_admin,employee,admin_sd,admin
 Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::post('auth/verify', [\App\Http\Controllers\Api\HrdApiController::class, 'verify']);
     Route::get('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'employees']);
+    Route::get('employees/{id}/mutation-snapshot', [\App\Http\Controllers\Api\HrdApiController::class, 'mutationSnapshot']);
     Route::get('diplomas/{id}/download', [\App\Http\Controllers\Api\HrdApiController::class, 'downloadDiploma']);
     Route::post('employees', [\App\Http\Controllers\Api\HrdApiController::class, 'store']);
+    Route::post('employees/mutate-in', [\App\Http\Controllers\Api\HrdApiController::class, 'mutateIn']);
+    Route::post('employees/{id}/mutate-out', [\App\Http\Controllers\Api\HrdApiController::class, 'mutateOut']);
     Route::put('employees/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'update']);
     Route::delete('employees/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'destroy']);
     Route::get('attendances', [\App\Http\Controllers\Api\HrdApiController::class, 'attendances']);
