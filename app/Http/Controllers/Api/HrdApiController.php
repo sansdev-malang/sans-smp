@@ -514,8 +514,34 @@ class HrdApiController extends Controller
         $oldEndDate = $leave->end_date ? Carbon::parse($leave->end_date) : null;
         $oldRequiresAttendance = $leave->leaveType ? $leave->leaveType->requires_attendance : false;
 
-        // If action is delete, reset attendance if needed and remove the record
-        if ($request->input('action') === 'delete') {
+        LeaveRequest::$skipCentralSync = true;
+        try {
+            // If action is delete, reset attendance if needed and remove the record
+            if ($request->input('action') === 'delete') {
+                if ($oldStatus === 'Approved' && !$oldRequiresAttendance && $oldStartDate && $oldEndDate) {
+                    for ($date = $oldStartDate->copy(); $date->lte($oldEndDate); $date->addDay()) {
+                        $attendance = Attendance::where('employee_id', $leave->employee_id)
+                            ->where('date', $date->format('Y-m-d'))
+                            ->first();
+
+                        if ($attendance) {
+                            if (is_null($attendance->clock_in) && is_null($attendance->clock_out)) {
+                                $attendance->delete();
+                            } else {
+                                $attendance->update([
+                                    'status' => 'Present',
+                                    'calculated_bonus' => 0.00,
+                                ]);
+                            }
+                        }
+                    }
+                }
+
+                $leave->delete();
+                return response()->json(['success' => true, 'message' => 'Leave request deleted successfully.']);
+            }
+
+            // Clean up previous attendance records if was previously approved
             if ($oldStatus === 'Approved' && !$oldRequiresAttendance && $oldStartDate && $oldEndDate) {
                 for ($date = $oldStartDate->copy(); $date->lte($oldEndDate); $date->addDay()) {
                     $attendance = Attendance::where('employee_id', $leave->employee_id)
@@ -535,127 +561,106 @@ class HrdApiController extends Controller
                 }
             }
 
-            $leave->delete();
-            return response()->json(['success' => true, 'message' => 'Leave request deleted successfully.']);
-        }
+            $leave->status = $request->input('status');
+            $leave->notes = $request->input('notes');
+            $leave->processed_by_id = null;
+            $leave->processed_by_name = $request->input('processed_by');
 
-        // Clean up previous attendance records if was previously approved
-        if ($oldStatus === 'Approved' && !$oldRequiresAttendance && $oldStartDate && $oldEndDate) {
-            for ($date = $oldStartDate->copy(); $date->lte($oldEndDate); $date->addDay()) {
-                $attendance = Attendance::where('employee_id', $leave->employee_id)
-                    ->where('date', $date->format('Y-m-d'))
-                    ->first();
-
-                if ($attendance) {
-                    if (is_null($attendance->clock_in) && is_null($attendance->clock_out)) {
-                        $attendance->delete();
-                    } else {
-                        $attendance->update([
-                            'status' => 'Present',
-                            'calculated_bonus' => 0.00,
-                        ]);
-                    }
-                }
+            if ($request->filled('start_date')) {
+                $leave->start_date = $request->input('start_date');
             }
-        }
-
-        $leave->status = $request->input('status');
-        $leave->notes = $request->input('notes');
-        $leave->processed_by_id = null;
-        $leave->processed_by_name = $request->input('processed_by');
-
-        if ($request->filled('start_date')) {
-            $leave->start_date = $request->input('start_date');
-        }
-        if ($request->filled('end_date')) {
-            $leave->end_date = $request->input('end_date');
-        }
-
-        if ($request->filled('type')) {
-            $newType = $request->input('type');
-            $leave->type = $newType;
-            
-            // Sync leave_type_id
-            $matchedLeaveType = \App\Models\LeaveType::where('name', $newType)->first();
-            if ($matchedLeaveType) {
-                $leave->leave_type_id = $matchedLeaveType->id;
-            } else {
-                $codeMap = ['Sakit' => 'S', 'Izin' => 'I', 'Cuti' => 'C', 'Dinas' => 'H'];
-                if (isset($codeMap[$newType])) {
-                    $matchedByCode = \App\Models\LeaveType::where('status_code', $codeMap[$newType])->first();
-                    if ($matchedByCode) {
-                        $leave->leave_type_id = $matchedByCode->id;
-                    }
-                }
+            if ($request->filled('end_date')) {
+                $leave->end_date = $request->input('end_date');
             }
-        }
 
-        $leave->save();
-        $leave->load('leaveType');
-        $requiresAttendance = $leave->leaveType ? $leave->leaveType->requires_attendance : false;
-
-        try {
-            $employee = $leave->employee;
-            if ($employee && $employee->user) {
-                $employee->user->notify(new \App\Notifications\LeaveDecisionNotification($leave));
-            }
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Failed to notify employee for leave decision in unit: " . $e->getMessage());
-        }
-
-        // If approved, update attendance table automatically for those days
-        if ($leave->status === 'Approved' && !$requiresAttendance) {
-            $startDate = Carbon::parse($leave->start_date);
-            $endDate = Carbon::parse($leave->end_date);
-            
-            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
-                $attendance = Attendance::where('employee_id', $leave->employee_id)
-                    ->where('date', $date->format('Y-m-d'))
-                    ->first();
-
-                $status = 'Leave';
-                if ($leave->leaveType) {
-                    if ($leave->leaveType->status_code === 'S') {
-                        $status = 'Sick';
-                    }
+            if ($request->filled('type')) {
+                $newType = $request->input('type');
+                $leave->type = $newType;
+                
+                // Sync leave_type_id
+                $matchedLeaveType = \App\Models\LeaveType::where('name', $newType)->first();
+                if ($matchedLeaveType) {
+                    $leave->leave_type_id = $matchedLeaveType->id;
                 } else {
-                    if ($leave->type === 'Sakit') {
-                        $status = 'Sick';
-                    }
-                }
-
-                $getsBonus = $leave->leaveType ? $leave->leaveType->gets_presence_bonus : ($leave->type === 'Dinas');
-                $calculatedBonus = 0.00;
-                if ($getsBonus) {
-                    $activeSchema = \App\Models\BonusSchema::where('is_active', true)->first();
-                    if ($activeSchema) {
-                        $maxTier = \App\Models\BonusTier::where('bonus_schema_id', $activeSchema->id)
-                            ->orderBy('nominal', 'desc')
-                            ->first();
-                        if ($maxTier) {
-                            $calculatedBonus = $maxTier->nominal;
+                    $codeMap = ['Sakit' => 'S', 'Izin' => 'I', 'Cuti' => 'C', 'Dinas' => 'H'];
+                    if (isset($codeMap[$newType])) {
+                        $matchedByCode = \App\Models\LeaveType::where('status_code', $codeMap[$newType])->first();
+                        if ($matchedByCode) {
+                            $leave->leave_type_id = $matchedByCode->id;
                         }
                     }
                 }
+            }
 
-                if ($attendance) {
-                    if (!$attendance->clock_in) {
-                        $attendance->update([
+            $leave->save();
+            $leave->load('leaveType');
+            $requiresAttendance = $leave->leaveType ? $leave->leaveType->requires_attendance : false;
+
+            try {
+                $employee = $leave->employee;
+                if ($employee && $employee->user) {
+                    $employee->user->notify(new \App\Notifications\LeaveDecisionNotification($leave));
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error("Failed to notify employee for leave decision in unit: " . $e->getMessage());
+            }
+
+            // If approved, update attendance table automatically for those days
+            if ($leave->status === 'Approved' && !$requiresAttendance) {
+                $startDate = Carbon::parse($leave->start_date);
+                $endDate = Carbon::parse($leave->end_date);
+                
+                for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                    $attendance = Attendance::where('employee_id', $leave->employee_id)
+                        ->where('date', $date->format('Y-m-d'))
+                        ->first();
+
+                    $status = 'Leave';
+                    if ($leave->leaveType) {
+                        if ($leave->leaveType->status_code === 'S') {
+                            $status = 'Sick';
+                        }
+                    } else {
+                        if ($leave->type === 'Sakit') {
+                            $status = 'Sick';
+                        }
+                    }
+
+                    $getsBonus = $leave->leaveType ? $leave->leaveType->gets_presence_bonus : ($leave->type === 'Dinas');
+                    $calculatedBonus = 0.00;
+                    if ($getsBonus) {
+                        $activeSchema = \App\Models\BonusSchema::where('is_active', true)->first();
+                        if ($activeSchema) {
+                            $maxTier = \App\Models\BonusTier::where('bonus_schema_id', $activeSchema->id)
+                                ->orderBy('nominal', 'desc')
+                                ->first();
+                            if ($maxTier) {
+                                $calculatedBonus = $maxTier->nominal;
+                            }
+                        }
+                    }
+
+                    if ($attendance) {
+                        if (!$attendance->clock_in) {
+                            $attendance->update([
+                                'status' => $status,
+                                'calculated_bonus' => $calculatedBonus,
+                            ]);
+                        }
+                    } else {
+                        Attendance::create([
+                            'employee_id' => $leave->employee_id,
+                            'date' => $date->format('Y-m-d'),
+                            'clock_in' => null,
+                            'clock_out' => null,
                             'status' => $status,
                             'calculated_bonus' => $calculatedBonus,
                         ]);
                     }
-                } else {
-                    Attendance::create([
-                        'employee_id' => $leave->employee_id,
-                        'date' => $date->format('Y-m-d'),
-                        'clock_in' => null,
-                        'clock_out' => null,
-                        'status' => $status,
-                        'calculated_bonus' => $calculatedBonus,
-                    ]);
                 }
             }
+        } finally {
+            LeaveRequest::$skipCentralSync = false;
         }
 
         return response()->json(['success' => true, 'message' => 'Decision processed successfully.']);
@@ -672,9 +677,10 @@ class HrdApiController extends Controller
             'status_code' => 'nullable|string|max:10',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'reason' => 'required|string',
+            'reason' => 'nullable|string',
             'status' => 'required|in:Pending,Approved,Rejected',
             'notes' => 'nullable|string',
+            'attachment_url' => 'nullable|string|max:500',
         ]);
 
         $leaveType = \App\Models\LeaveType::where('name', $validated['type'])->first();
@@ -682,42 +688,48 @@ class HrdApiController extends Controller
             $leaveType = \App\Models\LeaveType::where('status_code', $validated['status_code'])->first();
         }
 
-        $leave = LeaveRequest::create([
-            'employee_id' => $validated['employee_id'],
-            'leave_type_id' => $leaveType?->id,
-            'type' => $validated['type'],
-            'start_date' => $validated['start_date'],
-            'end_date' => $validated['end_date'],
-            'reason' => $validated['reason'],
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?? null,
-            'processed_by_name' => $validated['status'] === 'Approved' ? 'Sistem HRD Pusat' : null,
-        ]);
+        LeaveRequest::$skipCentralSync = true;
+        try {
+            $leave = LeaveRequest::create([
+                'employee_id' => $validated['employee_id'],
+                'leave_type_id' => $leaveType?->id,
+                'type' => $validated['type'],
+                'start_date' => $validated['start_date'],
+                'end_date' => $validated['end_date'],
+                'reason' => !empty($validated['reason']) ? $validated['reason'] : '-',
+                'attachment' => $validated['attachment_url'] ?? null,
+                'status' => $validated['status'],
+                'notes' => $validated['notes'] ?? null,
+                'processed_by_name' => $validated['status'] === 'Approved' ? 'Sistem HRD Pusat' : null,
+            ]);
 
-        $requiresAttendance = $leaveType ? $leaveType->requires_attendance : false;
-        if ($leave->status === 'Approved' && ! $requiresAttendance) {
-            $startDate = Carbon::parse($leave->start_date);
-            $endDate = Carbon::parse($leave->end_date);
-            $status = (($leaveType?->status_code ?? $validated['status_code'] ?? '') === 'S' || $leave->type === 'Sakit') ? 'Sick' : 'Leave';
+            $requiresAttendance = $leaveType ? $leaveType->requires_attendance : false;
+            if ($leave->status === 'Approved' && ! $requiresAttendance) {
+                $startDate = Carbon::parse($leave->start_date);
+                $endDate = Carbon::parse($leave->end_date);
+                $status = (($leaveType?->status_code ?? $validated['status_code'] ?? '') === 'S' || $leave->type === 'Sakit') ? 'Sick' : 'Leave';
 
-            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
-                $attendance = Attendance::where('employee_id', $leave->employee_id)
-                    ->where('date', $date->format('Y-m-d'))
-                    ->first();
+                for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                    $attendance = Attendance::where('employee_id', $leave->employee_id)
+                        ->where('date', $date->format('Y-m-d'))
+                        ->first();
 
-                if (! $attendance) {
-                    Attendance::create([
-                        'employee_id' => $leave->employee_id,
-                        'date' => $date->format('Y-m-d'),
-                        'clock_in' => null,
-                        'clock_out' => null,
-                        'status' => $status,
-                        'calculated_bonus' => 0.00,
-                    ]);
-                } elseif (! $attendance->clock_in) {
-                    $attendance->update(['status' => $status]);
+                    if (! $attendance) {
+                        Attendance::create([
+                            'employee_id' => $leave->employee_id,
+                            'date' => $date->format('Y-m-d'),
+                            'clock_in' => null,
+                            'clock_out' => null,
+                            'status' => $status,
+                            'calculated_bonus' => 0.00,
+                        ]);
+                    } elseif (! $attendance->clock_in) {
+                        $attendance->update(['status' => $status]);
+                    }
                 }
             }
+        } finally {
+            LeaveRequest::$skipCentralSync = false;
         }
 
         return response()->json([

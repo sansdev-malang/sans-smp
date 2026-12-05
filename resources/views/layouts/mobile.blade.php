@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
     <head>
         <meta charset="utf-8">
@@ -16,7 +16,7 @@
             <link rel="icon" type="image/x-icon" href="/storage/{{ ltrim(setting('app_favicon'), '/') }}">
         @endif
 
-        <title>{{ setting('app_name', 'SAANS SMP') }} â€” {{ $title }}</title>
+        <title>{{ setting('app_name', 'SAANS SMP') }} — {{ $title }}</title>
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,14 +182,14 @@
                     @php
                         $isDashTab = Request::routeIs('dashboard');
                         if ($isAdmin) {
-                            $isPickupTab = Request::routeIs('digital-pickups.*');
-                            $isStudAttTab = Request::routeIs('student-attendances.*', 'student-permits.*');
+                            $isEmpTab = Request::routeIs('employees.*', 'teachers.*');
+                            $isAttTab = Request::routeIs('attendances.*', 'my-attendance');
                             $isLeaveTab = Request::routeIs('leaves.*');
-                            $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isPickupTab && !$isStudAttTab && !$isLeaveTab);
+                            $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isEmpTab && !$isAttTab && !$isLeaveTab);
                             $navItems = [
                                 ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                                ['route' => 'digital-pickups.index', 'active' => $isPickupTab, 'icon' => 'car', 'label' => 'Pickup', 'badge' => $activePickupCount],
-                                ['route' => 'student-attendances.index', 'active' => $isStudAttTab, 'icon' => 'user-check', 'label' => 'Absen', 'badge' => 0],
+                                ['route' => 'employees.index', 'active' => $isEmpTab, 'icon' => 'users', 'label' => 'Pegawai', 'badge' => 0],
+                                ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Absensi', 'badge' => 0],
                                 ['route' => 'leaves.index', 'active' => $isLeaveTab, 'icon' => 'clipboard-check', 'label' => 'Izin', 'badge' => $pendingLvsCount],
                                 ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
                             ];

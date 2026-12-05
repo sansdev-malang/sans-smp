@@ -9,6 +9,8 @@ class LeaveRequest extends Model
 {
     use HasFactory;
 
+    public static bool $skipCentralSync = false;
+
     protected $fillable = [
         'employee_id',
         'leave_type_id',
@@ -139,7 +141,9 @@ class LeaveRequest extends Model
         });
 
         static::saved(function ($leave) {
-            $leave->syncToCentral();
+            if (!static::$skipCentralSync) {
+                $leave->syncToCentral();
+            }
 
             $leaveType = $leave->leaveType ?? \App\Models\LeaveType::find($leave->leave_type_id);
             $requiresAttendance = $leaveType ? $leaveType->requires_attendance : true;
@@ -218,7 +222,9 @@ class LeaveRequest extends Model
         });
 
         static::deleted(function ($leave) {
-            $leave->deleteFromCentral();
+            if (!static::$skipCentralSync) {
+                $leave->deleteFromCentral();
+            }
 
             if ($leave->attachment) {
                 try {
