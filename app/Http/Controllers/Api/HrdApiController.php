@@ -172,7 +172,7 @@ class HrdApiController extends Controller
                 $diploma = \App\Models\EmployeeDiploma::updateOrCreate(
                     ['employee_id' => $employee->id, 'level' => $level],
                     [
-                        'institution_name' => $validated['institution_name'] ?: ($validated['title'] ?? null),
+                        'institution_name' => ($validated['institution_name'] ?? null) ?: ($validated['title'] ?? null),
                         'graduation_year' => $validated['graduation_year'] ?? null,
                         'diploma_number' => $validated['diploma_number'] ?? ($validated['document_number'] ?? null),
                         'file_path' => $filePath,
@@ -185,7 +185,7 @@ class HrdApiController extends Controller
                 return response()->json(['success' => true, 'diploma_id' => $diploma->id]);
             }
 
-            $syncUuid = $validated['sync_uuid'] ?: ('doc_' . \Illuminate\Support\Str::uuid());
+            $syncUuid = ($validated['sync_uuid'] ?? null) ?: ('doc_' . \Illuminate\Support\Str::uuid());
             $existing = \App\Models\EmployeeDocument::where('employee_id', $employee->id)
                 ->where('sync_uuid', $syncUuid)
                 ->first();

@@ -300,6 +300,11 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::post('employees/sync-cache', [EmployeeController::class, 'syncCache'])->name('employees.sync-cache');
     Route::get('employees/export/excel', [EmployeeController::class, 'exportExcel'])->name('employees.export.excel');
     Route::get('employees/export/pdf', [EmployeeController::class, 'exportPdf'])->name('employees.export.pdf');
+    Route::get('employees/documents', [\App\Http\Controllers\UnitEmployeeDocumentController::class, 'index'])->name('employees.documents.index');
+    Route::post('employees/documents', [\App\Http\Controllers\UnitEmployeeDocumentController::class, 'store'])->name('employees.documents.store');
+    Route::put('employees/documents/{document}', [\App\Http\Controllers\UnitEmployeeDocumentController::class, 'update'])->name('employees.documents.update');
+    Route::delete('employees/documents/{id}', [\App\Http\Controllers\UnitEmployeeDocumentController::class, 'destroy'])->name('employees.documents.destroy');
+    Route::get('employees/documents/download/{category}/{id}', [\App\Http\Controllers\UnitEmployeeDocumentController::class, 'download'])->name('employees.documents.download');
     Route::resource('employees', EmployeeController::class);
     Route::resource('employee-types', EmployeeTypeController::class);
     Route::resource('leave-types', \App\Http\Controllers\LeaveTypeController::class);

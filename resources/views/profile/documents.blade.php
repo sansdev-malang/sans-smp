@@ -1,3 +1,24 @@
+@php
+    $unitDipMap = [];
+    foreach ($diplomaLevels as $k => $v) {
+        if ($d = $diplomas->get($k)) {
+            $unitDipMap[$k] = [
+                'institution_name' => $d->institution_name ?? '',
+                'graduation_year' => $d->graduation_year ?? '',
+                'diploma_number' => $d->diploma_number ?? '',
+            ];
+        }
+    }
+    $unitOtherMap = [];
+    foreach ($otherDocuments as $od) {
+        $unitOtherMap[(string) $od->id] = [
+            'id' => $od->id,
+            'title' => $od->title ?? '',
+            'notes' => $od->notes ?? '',
+        ];
+    }
+@endphp
+
 <x-admin-layout>
     <div x-data="{
             activeTab: '{{ $activeTab }}',
@@ -7,12 +28,13 @@
             diplomaInstitution: '{{ addslashes(old('institution_name', '')) }}',
             diplomaYear: '{{ addslashes(old('graduation_year', '')) }}',
             diplomaNumber: '{{ addslashes(old('diploma_number', '')) }}',
-            openDiplomaModal(level, label, inst = '', year = '', num = '') {
+            openDiplomaModal(level, label) {
+                const doc = (window.__unitDipMap || {})[level] || {};
                 this.diplomaLevel = level;
                 this.diplomaLabel = label;
-                this.diplomaInstitution = inst || '';
-                this.diplomaYear = year || '';
-                this.diplomaNumber = num || '';
+                this.diplomaInstitution = doc.institution_name || '';
+                this.diplomaYear = doc.graduation_year || '';
+                this.diplomaNumber = doc.diploma_number || '';
                 this.showDiplomaModal = true;
             },
             showOtherModal: {{ ($activeTab === 'other' && $errors->any()) ? 'true' : 'false' }},
@@ -27,9 +49,10 @@
                 this.otherNotes = '';
                 this.showOtherModal = true;
             },
-            openOtherEdit(doc) {
+            openOtherEdit(docId) {
+                const doc = (window.__unitOtherMap || {})[String(docId)] || {};
                 this.otherMode = 'edit';
-                this.otherId = doc.id;
+                this.otherId = doc.id || docId;
                 this.otherTitle = doc.title || '';
                 this.otherNotes = doc.notes || '';
                 this.showOtherModal = true;
@@ -58,7 +81,6 @@
             </div>
         @endif
 
-        <!-- HEADER -->
         <section class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
             <div>
                 <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">Dokumen Pegawai</h2>
@@ -72,7 +94,6 @@
             </a>
         </section>
 
-        <!-- 3 TABS BAR -->
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
             <div class="flex flex-wrap gap-1.5">
                 @foreach(['diploma' => 'Ijazah (PDF SD–S3)', 'sk' => 'SK Pegawai (PDF)', 'other' => 'Lainnya (PDF / Gambar)'] as $tKey => $tLabel)
@@ -90,7 +111,6 @@
             @endif
         </section>
 
-        <!-- TAB 1: IJAZAH -->
         @if($activeTab === 'diploma')
             <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 @foreach($diplomaLevels as $levelKey => $levelLabel)
@@ -124,7 +144,7 @@
                                    class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">Lihat</a>
                                 <a href="{{ route('my-documents.diplomas.download', ['level' => $levelKey]) }}"
                                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Unduh</a>
-                                <button type="button" @click="openDiplomaModal('{{ $levelKey }}', '{{ addslashes($levelLabel) }}', '{{ addslashes($doc->institution_name ?? '') }}', '{{ addslashes($doc->graduation_year ?? '') }}', '{{ addslashes($doc->diploma_number ?? '') }}')"
+                                <button type="button" @click="openDiplomaModal('{{ $levelKey }}', '{{ addslashes($levelLabel) }}')"
                                         class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">Ganti</button>
                                 <form method="POST" action="{{ route('my-documents.diplomas.destroy', ['level' => $levelKey]) }}" onsubmit="return confirm('Hapus file ijazah {{ $levelLabel }} ini?')" class="inline">
                                     @csrf @method('DELETE')
@@ -139,13 +159,7 @@
                 @endforeach
             </section>
 
-        <!-- TAB 2: SK (READ-ONLY DARI HRD) -->
         @elseif($activeTab === 'sk')
-            <div class="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
-                <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
-                <span>Daftar <strong>SK Pegawai (PDF)</strong> ini hanya dapat diunggah atau diperbarui melalui Admin HRD Pusat.</span>
-            </div>
-
             @if($skDocuments->isEmpty())
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-400">
                     Belum ada dokumen SK pegawai dari HRD Pusat untuk unit ini.
@@ -157,7 +171,7 @@
                             <div class="min-w-0">
                                 <h4 class="font-bold text-slate-900 dark:text-slate-100 truncate">{{ $sk->title }}</h4>
                                 <p class="text-[11px] text-slate-500 mt-0.5">
-                                    {{ collect([$sk->document_number ? 'No: ' . $sk->document_number : null, $sk->document_date ? $sk->document_date->format('d M Y') : null, $sk->file_size ? $sk->formatted_size : null])->filter()->implode(' • ') }}
+                                    {{ collect([$sk->document_number ? 'No. SK: ' . $sk->document_number : null, $sk->document_date ? $sk->document_date->format('d M Y') : null, $sk->file_size ? $sk->formatted_size : null])->filter()->implode(' • ') }}
                                 </p>
                                 @if($sk->notes)<p class="text-[10px] text-slate-400 mt-0.5 truncate">{{ $sk->notes }}</p>@endif
                             </div>
@@ -170,7 +184,6 @@
                 </div>
             @endif
 
-        <!-- TAB 3: LAINNYA (PDF / GAMBAR + JUDUL) -->
         @else
             @if($otherDocuments->isEmpty())
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-400">
@@ -193,9 +206,9 @@
                             <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                                 <a href="{{ route('my-documents.download', [$doc->id, 'preview' => 1]) }}" target="_blank" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">Lihat</a>
                                 <a href="{{ route('my-documents.download', $doc->id) }}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Unduh</a>
-                                <button type="button" @click='openOtherEdit(@js($doc->only(["id", "title", "notes"])))'
+                                <button type="button" @click="openOtherEdit({{ $doc->id }})"
                                         class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 text-[11px] font-semibold cursor-pointer">Edit</button>
-                                <form method="POST" action="{{ route('my-documents.other.destroy', $doc->id) }}" onsubmit="return confirm('Hapus dokumen {{ addslashes($doc->title) }}?')">
+                                <form method="POST" action="{{ route('my-documents.other.destroy', $doc->id) }}" onsubmit="return confirm('Hapus dokumen ini?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[11px] font-semibold cursor-pointer">Hapus</button>
                                 </form>
@@ -206,9 +219,8 @@
             @endif
         @endif
 
-        <!-- MODAL UPLOAD IJAZAH -->
         <template x-teleport="body">
-            <div x-show="showDiplomaModal" style="display: none; z-index: 9999;" class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+            <div x-show="showDiplomaModal" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
                 <div @click="showDiplomaModal = false" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"></div>
                 <div class="flex min-h-full items-center justify-center p-4">
                     <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-left">
@@ -227,12 +239,18 @@
                                 <input type="file" name="file" accept="application/pdf,.pdf" required class="w-full text-xs border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 bg-white dark:bg-slate-900">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold mb-1">Nama Sekolah / Universitas</label>
-                                <input type="text" name="institution_name" x-model="diplomaInstitution" placeholder="Contoh: Universitas Negeri Malang" class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                <label class="block text-[11px] font-semibold mb-1">Nama Sekolah / Universitas (Opsional)</label>
+                                <input type="text" name="institution_name" x-model="diplomaInstitution" placeholder="Contoh: Universitas Negeri Surabaya" class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                             </div>
                             <div class="grid grid-cols-2 gap-3">
-                                <input type="text" name="graduation_year" x-model="diplomaYear" placeholder="Tahun Lulus (2018)" class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                                <input type="text" name="diploma_number" x-model="diplomaNumber" placeholder="Nomor Ijazah" class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                <div>
+                                    <label class="block text-[11px] font-semibold mb-1">Tahun Lulus (Opsional)</label>
+                                    <input type="text" name="graduation_year" x-model="diplomaYear" placeholder="Contoh: 2020" class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold mb-1">No. Ijazah (Opsional)</label>
+                                    <input type="text" name="diploma_number" x-model="diplomaNumber" placeholder="Contoh: DN-05 Ma 0123456" class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                </div>
                             </div>
                             <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                                 <button type="button" @click="showDiplomaModal = false" class="px-4 py-2 rounded-xl font-semibold text-slate-600 cursor-pointer">Batal</button>
@@ -244,9 +262,8 @@
             </div>
         </template>
 
-        <!-- MODAL UPLOAD / EDIT DOKUMEN LAINNYA -->
         <template x-teleport="body">
-            <div x-show="showOtherModal" style="display: none; z-index: 9999;" class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+            <div x-show="showOtherModal" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
                 <div @click="showOtherModal = false" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"></div>
                 <div class="flex min-h-full items-center justify-center p-4">
                     <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-left">
@@ -265,7 +282,7 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold mb-1">Keterangan (Opsional)</label>
-                                <textarea name="notes" rows="2" x-model="otherNotes" placeholder="Catatan tambahan..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"></textarea>
+                                <textarea name="notes" rows="2" x-model="otherNotes" placeholder="Contoh: Berlaku hingga 2028 / catatan tambahan" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"></textarea>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold mb-1">File PDF / Gambar (JPG, PNG, WebP - maks 10MB) <span x-show="otherMode !== 'edit'" class="text-rose-500">*</span></label>
@@ -284,33 +301,36 @@
             </div>
         </template>
     </div>
+
     <script>
-    window.compressUnitFile = async function(inputEl, infoId) {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
-        const info = document.getElementById(infoId);
-        if (!file.type || !file.type.startsWith('image/') || file.type.includes('svg') || file.size < 250 * 1024) {
-            if (info) info.textContent = `Ukuran file: ${Math.max(1, Math.round(file.size / 1024))} KB`;
-            return;
-        }
-        try {
-            const bitmap = await createImageBitmap(file);
-            const maxDim = 1600;
-            let w = bitmap.width, h = bitmap.height;
-            if (w > maxDim || h > maxDim) {
-                const s = Math.min(maxDim / w, maxDim / h);
-                w = Math.max(1, Math.round(w * s));
-                h = Math.max(1, Math.round(h * s));
+        window.__unitDipMap = @json($unitDipMap);
+        window.__unitOtherMap = @json($unitOtherMap);
+        window.compressUnitFile = async function(inputEl, infoId) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const info = document.getElementById(infoId);
+            if (!file.type || !file.type.startsWith('image/') || file.type.includes('svg') || file.size < 250 * 1024) {
+                if (info) info.textContent = `Ukuran file: ${Math.max(1, Math.round(file.size / 1024))} KB`;
+                return;
             }
-            const c = document.createElement('canvas'); c.width = w; c.height = h;
-            c.getContext('2d').drawImage(bitmap, 0, 0, w, h);
-            const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.82)) || await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
-            if (blob && blob.size < file.size) {
-                const f = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: blob.type });
-                const dt = new DataTransfer(); dt.items.add(f); inputEl.files = dt.files;
-                if (info) info.textContent = `Diperkecil otomatis: ${Math.round(file.size / 1024)} KB -> ${Math.max(1, Math.round(f.size / 1024))} KB`;
-            }
-        } catch (e) {}
-    };
+            try {
+                const bitmap = await createImageBitmap(file);
+                const maxDim = 1600;
+                let w = bitmap.width, h = bitmap.height;
+                if (w > maxDim || h > maxDim) {
+                    const s = Math.min(maxDim / w, maxDim / h);
+                    w = Math.max(1, Math.round(w * s));
+                    h = Math.max(1, Math.round(h * s));
+                }
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                c.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+                const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.82)) || await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+                if (blob && blob.size < file.size) {
+                    const f = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: blob.type });
+                    const dt = new DataTransfer(); dt.items.add(f); inputEl.files = dt.files;
+                    if (info) info.textContent = `Diperkecil otomatis: ${Math.round(file.size / 1024)} KB -> ${Math.max(1, Math.round(f.size / 1024))} KB`;
+                }
+            } catch (e) {}
+        };
     </script>
 </x-admin-layout>

@@ -110,7 +110,7 @@ class MyDocumentController extends Controller
         $this->hrdSync->pushDocumentToHrd($employee, 'diploma', [
             'sync_uuid' => 'dip_' . $employee->id . '_' . $validated['level'],
             'level' => $validated['level'],
-            'title' => $validated['institution_name'] ?: $label,
+            'title' => ($validated['institution_name'] ?? null) ?: $label,
             'institution_name' => $validated['institution_name'] ?? '',
             'graduation_year' => $validated['graduation_year'] ?? '',
             'diploma_number' => $validated['diploma_number'] ?? '',

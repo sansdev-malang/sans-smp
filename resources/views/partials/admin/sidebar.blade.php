@@ -40,13 +40,11 @@
         class="workspace-selector flex items-center justify-between p-2 mb-3 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-lg cursor-pointer transition-colors relative group shrink-0">
         <div class="flex items-center gap-2.5">
             @if (setting('app_logo'))
-                <img src="{{ asset('storage/' . setting('app_logo')) }}" alt="Logo" class="w-8 h-8 rounded-lg object-cover shrink-0 shadow-sm">
+                <img src="{{ asset('storage/' . setting('app_logo')) }}" alt="Logo" class="h-8 w-auto max-w-8 object-contain shrink-0">
             @else
-                <div class="w-8 h-8 rounded-lg logo-gradient-bg flex items-center justify-center shrink-0 shadow-sm">
-                    <span class="text-white text-lg font-bold" style="font-family: 'Nasalization Rg', sans-serif; font-weight: 400;">
-                        {{ substr(setting('app_name', config('app.name', 'SAANS SMP')), 0, 1) }}
-                    </span>
-                </div>
+                <span class="text-emerald-600 dark:text-emerald-400 text-xl font-bold shrink-0 leading-none" style="font-family: 'Nasalization Rg', sans-serif; font-weight: 400;">
+                    {{ substr(setting('app_name', config('app.name', 'SAANS SMP')), 0, 1) }}
+                </span>
             @endif
             <div class="school-info overflow-hidden">
                 <h1 class="text-lg text-slate-900 dark:text-slate-50 truncate leading-normal tracking-wide" style="font-family: 'Nasalization Rg', sans-serif; font-weight: 400;">
@@ -360,8 +358,12 @@
                 @if(!$isHrdActive) style="display: none;" x-cloak @endif
                 class="sidebar-dropdown-content mt-1 ml-4 pl-2.5 border-l border-slate-200 dark:border-slate-800 space-y-0.5">
                 <a href="{{ route('employees.index') }}"
-                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('employees.*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('employees.*') && !Request::routeIs('employees.documents*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
                     <span>Data Pegawai</span>
+                </a>
+                <a href="{{ route('employees.documents.index') }}"
+                    class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('employees.documents*') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">
+                    <span>Dokumen Pegawai</span>
                 </a>
                 <a href="{{ route('attendances.index') }}"
                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors {{ Request::routeIs('attendances.index') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/40' }}">

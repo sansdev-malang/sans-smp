@@ -46,6 +46,7 @@
 
         $groups['Kepegawaian & Layanan'] = array_values(array_filter([
             ['route' => 'employees.index', 'icon' => 'users', 'label' => 'Pegawai', 'color' => 'bg-[#009846]/12 text-[#009846]'],
+            ['route' => 'employees.documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'],
             ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Kehadiran', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'],
             ['route' => 'leaves.index', 'icon' => 'clipboard-check', 'label' => 'Izin & Cuti', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
             ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
