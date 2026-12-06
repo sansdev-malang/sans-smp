@@ -451,6 +451,7 @@
         @if(session('success'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Berhasil!', @json(session('success')), 'success'));</script>@endif
         @if(session('error'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Perhatian', @json(session('error')), 'error'));</script>@endif
         @if(session('info'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Info', @json(session('info')), 'info'));</script>@endif
+        @include('partials.mobile-pwa-install', ['pwaFallbackName' => 'SAANS SMP'])
     </body>
 </html>
 
