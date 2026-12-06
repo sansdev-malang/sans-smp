@@ -59,13 +59,6 @@
             }
         }" class="p-3.5 sm:p-5 lg:p-6 space-y-5 text-left">
 
-        @if(session('success'))
-            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
-                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
         @if(session('error'))
             <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
                 <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
@@ -229,7 +222,9 @@
                                 <h3 class="text-sm font-bold text-slate-900 dark:text-slate-50">Upload Ijazah PDF (<span x-text="diplomaLabel"></span>)</h3>
                                 <p class="text-[11px] text-slate-500">Hanya menerima format PDF (.pdf), maksimal 10 MB.</p>
                             </div>
-                            <button type="button" @click="showDiplomaModal = false" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            <button type="button" @click="showDiplomaModal = false" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 cursor-pointer" aria-label="Tutup">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
                         </div>
                         <form method="POST" action="{{ route('my-documents.diplomas.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3 text-xs">
                             @csrf
@@ -269,7 +264,9 @@
                     <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-left">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                             <h3 class="text-sm font-bold text-slate-900 dark:text-slate-50" x-text="otherMode === 'edit' ? 'Edit Dokumen Lainnya' : 'Upload Dokumen Lainnya'"></h3>
-                            <button type="button" @click="showOtherModal = false" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            <button type="button" @click="showOtherModal = false" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 cursor-pointer" aria-label="Tutup">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
                         </div>
                         <form method="POST" :action="otherMode === 'edit' && otherId ? '/dokumen-pegawai/other/' + otherId : '{{ route('my-documents.other.store') }}'" enctype="multipart/form-data" class="mt-4 space-y-3 text-xs">
                             @csrf

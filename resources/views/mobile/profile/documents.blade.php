@@ -144,7 +144,9 @@
                     <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700 mx-auto"></div>
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-extrabold">Unggah Ijazah PDF (<span x-text="diplomaLabel"></span>)</h3>
-                        <button type="button" @click="showDiplomaModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        <button type="button" @click="showDiplomaModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300" aria-label="Tutup">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
                     </div>
                     <form method="POST" action="{{ route('my-documents.diplomas.store') }}" enctype="multipart/form-data" class="space-y-3">
                         @csrf
@@ -178,7 +180,9 @@
                     <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700 mx-auto"></div>
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-extrabold" x-text="otherMode === 'edit' ? 'Edit Dokumen Lainnya' : 'Unggah Dokumen Lainnya'"></h3>
-                        <button type="button" @click="showOtherModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        <button type="button" @click="showOtherModal = false" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300" aria-label="Tutup">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
                     </div>
                     <form method="POST" :action="otherMode === 'edit' && otherId ? '/dokumen-pegawai/other/' + otherId : '{{ route('my-documents.other.store') }}'" enctype="multipart/form-data" class="space-y-3">
                         @csrf

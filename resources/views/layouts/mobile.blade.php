@@ -127,11 +127,11 @@
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </a>
                 @else
-                    <a href="{{ route('dashboard') }}" class="w-9 h-9 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-2xs flex items-center justify-center overflow-hidden shrink-0">
+                    <a href="{{ route('dashboard') }}" class="flex items-center justify-center shrink-0">
                         @if(setting('app_logo'))
-                            <img src="/storage/{{ ltrim(setting('app_logo'), '/') }}" alt="SAANS" class="w-full h-full object-contain p-0.5">
+                            <img src="/storage/{{ ltrim(setting('app_logo'), '/') }}" alt="SAANS" class="h-8 w-auto max-w-9 object-contain shrink-0">
                         @else
-                            <div class="w-full h-full bg-[#009846] text-white font-black text-sm flex items-center justify-center">{{ substr(setting('app_name', 'S'), 0, 1) }}</div>
+                            <span class="text-[#009846] dark:text-emerald-400 font-black text-xl leading-none shrink-0" style="font-family: 'Nasalization Rg', sans-serif;">{{ substr(setting('app_name', 'S'), 0, 1) }}</span>
                         @endif
                     </a>
                 @endif
