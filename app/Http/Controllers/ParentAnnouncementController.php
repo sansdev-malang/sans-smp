@@ -147,7 +147,7 @@ class ParentAnnouncementController extends Controller
             'target_type' => 'required|string|in:all,classrooms',
             'target_classroom_ids' => 'required_if:target_type,classrooms|nullable|array|min:1',
             'target_classroom_ids.*' => 'integer|exists:classrooms,id',
-            'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:5120',
+            'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:5120',
             'publish_date' => 'nullable|date',
             'expiry_date' => 'nullable|date|after_or_equal:publish_date',
         ], [

@@ -64,7 +64,7 @@ class MyDocumentController extends Controller
 
         $validated = $request->validate([
             'level' => ['required', 'string', Rule::in(array_keys(EmployeeDiploma::LEVELS))],
-            'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'extensions:pdf', 'max:10240'],
             'institution_name' => ['nullable', 'string', 'max:255'],
             'graduation_year' => ['nullable', 'string', 'max:10'],
             'diploma_number' => ['nullable', 'string', 'max:100'],
@@ -170,7 +170,7 @@ class MyDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
         ], [
             'title.required' => 'Judul dokumen wajib diisi.',
             'file.required' => 'File dokumen wajib dipilih.',
@@ -220,7 +220,7 @@ class MyDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
         ]);
 
         $disk = Storage::disk('public');

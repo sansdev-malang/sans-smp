@@ -128,7 +128,7 @@ class LeaveRequestController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'nullable|string',
-            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,doc,docx|max:2048',
+            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,doc,docx|extensions:pdf,png,jpg,jpeg,doc,docx|max:2048',
         ], [
             'employee_id.required' => 'Pegawai harus dipilih.',
             'employee_id.exists' => 'Pegawai yang dipilih tidak valid.',

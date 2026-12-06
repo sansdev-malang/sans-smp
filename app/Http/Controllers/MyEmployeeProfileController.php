@@ -128,7 +128,7 @@ class MyEmployeeProfileController extends Controller
 
         $validated = $request->validate([
             'level' => ['required', 'string', Rule::in(array_keys(EmployeeDiploma::LEVELS))],
-            'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'extensions:pdf', 'max:10240'],
             'institution_name' => ['nullable', 'string', 'max:255'],
             'graduation_year' => ['nullable', 'string', 'max:10'],
             'diploma_number' => ['nullable', 'string', 'max:100'],

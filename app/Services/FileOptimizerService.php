@@ -50,9 +50,11 @@ class FileOptimizerService
             return '/storage/' . $cleanDir . '/' . $filename;
         }
 
-        // PDF or non-GD fallback: store directly
-        $extension = $file->getClientOriginalExtension() ?: ($mime === 'application/pdf' ? 'pdf' : 'bin');
-        $filename = $baseName . '.' . strtolower($extension);
+        // PDF or non-GD fallback: store directly with strict extension whitelist
+        $candidateExt = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension()));
+        $safeAllowed = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'];
+        $extension = in_array($candidateExt, $safeAllowed, true) ? $candidateExt : ($mime === 'application/pdf' ? 'pdf' : 'bin');
+        $filename = $baseName . '.' . $extension;
         $file->storeAs($cleanDir, $filename, 'public');
 
         return '/storage/' . $cleanDir . '/' . $filename;
