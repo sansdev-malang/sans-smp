@@ -66,7 +66,7 @@
                     <label for="mobile_email" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Email</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400"><i data-lucide="mail" class="w-4 h-4"></i></span>
-                        <input id="mobile_email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="user@sekolahanaksaleh.sch.id"
+                        <input id="mobile_email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="email@sekolahanaksaleh.sch.id"
                                class="w-full h-12 pl-10 pr-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15 outline-none text-slate-900 dark:text-white @error('email') border-rose-500 @enderror">
                     </div>
                     @error('email')<p class="text-[11px] font-bold text-rose-500">{{ $message }}</p>@enderror
