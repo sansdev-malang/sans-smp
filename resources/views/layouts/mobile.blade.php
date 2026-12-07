@@ -4,12 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="theme-color" content="#ffffff">
+        <meta name="theme-color" content="#009846">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="{{ setting('app_name', 'SAANS SMP') }}">
-        <link rel="manifest" href="{{ asset('manifest.json?v=adaptive1') }}">
+        <link rel="manifest" href="{{ asset('manifest.json?v=green2') }}">
         <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
 
         @if(setting('app_favicon'))
@@ -47,7 +47,7 @@
             window.syncMobileThemeMeta = function () {
                 const isDark = document.documentElement.classList.contains('dark');
                 const meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', isDark ? '#0c0e12' : '#ffffff');
+                if (meta) meta.setAttribute('content', isDark ? '#064e3b' : '#009846');
             };
             window.syncMobileThemeMeta();
         </script>

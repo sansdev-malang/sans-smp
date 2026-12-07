@@ -12,7 +12,7 @@
         @endif
 
         <!-- PWA Settings -->
-        <link rel="manifest" href="{{ asset('manifest.json?v=adaptive1') }}">
+        <link rel="manifest" href="{{ asset('manifest.json?v=green2') }}">
         <meta name="theme-color" content="#059669">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
