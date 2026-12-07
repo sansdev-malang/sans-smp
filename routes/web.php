@@ -87,6 +87,42 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::resource('homeroom-assignments', \App\Http\Controllers\HomeroomAssignmentController::class);
     Route::get('/wali-kelas', fn() => redirect()->route('homeroom-assignments.index'))->name('wali-kelas');
 
+    // Pengumuman Wali Murid (Portal Orang Tua)
+    Route::get('parent-announcements', [\App\Http\Controllers\ParentAnnouncementController::class, 'index'])->name('parent-announcements.index');
+    Route::post('parent-announcements', [\App\Http\Controllers\ParentAnnouncementController::class, 'store'])->name('parent-announcements.store');
+    Route::put('parent-announcements/{id}', [\App\Http\Controllers\ParentAnnouncementController::class, 'update'])->name('parent-announcements.update');
+    Route::post('parent-announcements/{id}/toggle', [\App\Http\Controllers\ParentAnnouncementController::class, 'toggle'])->name('parent-announcements.toggle');
+    Route::delete('parent-announcements/{id}', [\App\Http\Controllers\ParentAnnouncementController::class, 'destroy'])->name('parent-announcements.destroy');
+    Route::get('parent-announcements/{id}/download', [\App\Http\Controllers\ParentAnnouncementController::class, 'download'])->name('parent-announcements.download');
+
+    // Arsip Dokumen Siswa (Student Archives)
+    Route::get('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'index'])->name('student-archives.index');
+    Route::post('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'store'])->name('student-archives.store');
+    Route::delete('student-archives/{id}', [\App\Http\Controllers\StudentArchiveController::class, 'destroy'])->name('student-archives.destroy');
+    Route::get('student-archives/{id}/download', [\App\Http\Controllers\StudentArchiveController::class, 'download'])->name('student-archives.download');
+    Route::get('student-archives/export/excel', [\App\Http\Controllers\StudentArchiveController::class, 'exportExcel'])->name('student-archives.export.excel');
+    Route::get('student-archives/print', [\App\Http\Controllers\StudentArchiveController::class, 'print'])->name('student-archives.print');
+    Route::get('/arsip-siswa', fn() => redirect()->route('student-archives.index'))->name('arsip-siswa');
+    Route::get('/arsip-murid', fn() => redirect()->route('student-archives.index'))->name('arsip-murid');
+
+    // Buku Tamu Admin (Guest Books)
+    Route::get('guest-books', [\App\Http\Controllers\GuestBookController::class, 'index'])->name('guest-books.index');
+    Route::post('guest-books', [\App\Http\Controllers\GuestBookController::class, 'store'])->name('guest-books.store');
+    Route::put('guest-books/{id}', [\App\Http\Controllers\GuestBookController::class, 'update'])->name('guest-books.update');
+    Route::delete('guest-books/{id}', [\App\Http\Controllers\GuestBookController::class, 'destroy'])->name('guest-books.destroy');
+    Route::get('guest-books/export/excel', [\App\Http\Controllers\GuestBookController::class, 'exportExcel'])->name('guest-books.export.excel');
+    Route::get('guest-books/download-pdf', [\App\Http\Controllers\GuestBookController::class, 'downloadPdf'])->name('guest-books.download.pdf');
+    Route::get('guest-books/print', [\App\Http\Controllers\GuestBookController::class, 'print'])->name('guest-books.print');
+
+    // Kelola Kategori Buku Tamu
+    Route::post('guest-books/categories', [\App\Http\Controllers\GuestBookCategoryController::class, 'store'])->name('guest-books.categories.store');
+    Route::put('guest-books/categories/{id}', [\App\Http\Controllers\GuestBookCategoryController::class, 'update'])->name('guest-books.categories.update');
+    Route::delete('guest-books/categories/{id}', [\App\Http\Controllers\GuestBookCategoryController::class, 'destroy'])->name('guest-books.categories.destroy');
+    Route::post('guest-books/categories/{id}/toggle', [\App\Http\Controllers\GuestBookCategoryController::class, 'toggleActive'])->name('guest-books.categories.toggle');
+});
+
+// Presensi Siswa, Izin Siswa, Digital Pickup & Berkas Guru (Dapat Diakses Admin & Pendidik)
+Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,admin_smp,kepala_sekolah,waka,employee,guru,wali_kelas'])->group(function () {
     // Presensi Siswa (Student Attendance)
     Route::get('student-attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'index'])->name('student-attendances.index');
     Route::post('student-attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'store'])->name('student-attendances.store');
@@ -111,24 +147,6 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::post('digital-pickups/{id}/cancel', [\App\Http\Controllers\DigitalPickupController::class, 'cancel'])->name('digital-pickups.cancel');
     Route::post('digital-pickups/toggle-speaker', [\App\Http\Controllers\DigitalPickupController::class, 'toggleSpeaker'])->name('digital-pickups.toggle-speaker');
 
-    // Pengumuman Wali Murid (Portal Orang Tua)
-    Route::get('parent-announcements', [\App\Http\Controllers\ParentAnnouncementController::class, 'index'])->name('parent-announcements.index');
-    Route::post('parent-announcements', [\App\Http\Controllers\ParentAnnouncementController::class, 'store'])->name('parent-announcements.store');
-    Route::put('parent-announcements/{id}', [\App\Http\Controllers\ParentAnnouncementController::class, 'update'])->name('parent-announcements.update');
-    Route::post('parent-announcements/{id}/toggle', [\App\Http\Controllers\ParentAnnouncementController::class, 'toggle'])->name('parent-announcements.toggle');
-    Route::delete('parent-announcements/{id}', [\App\Http\Controllers\ParentAnnouncementController::class, 'destroy'])->name('parent-announcements.destroy');
-    Route::get('parent-announcements/{id}/download', [\App\Http\Controllers\ParentAnnouncementController::class, 'download'])->name('parent-announcements.download');
-
-    // Arsip Dokumen Siswa (Student Archives)
-    Route::get('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'index'])->name('student-archives.index');
-    Route::post('student-archives', [\App\Http\Controllers\StudentArchiveController::class, 'store'])->name('student-archives.store');
-    Route::delete('student-archives/{id}', [\App\Http\Controllers\StudentArchiveController::class, 'destroy'])->name('student-archives.destroy');
-    Route::get('student-archives/{id}/download', [\App\Http\Controllers\StudentArchiveController::class, 'download'])->name('student-archives.download');
-    Route::get('student-archives/export/excel', [\App\Http\Controllers\StudentArchiveController::class, 'exportExcel'])->name('student-archives.export.excel');
-    Route::get('student-archives/print', [\App\Http\Controllers\StudentArchiveController::class, 'print'])->name('student-archives.print');
-    Route::get('/arsip-siswa', fn() => redirect()->route('student-archives.index'))->name('arsip-siswa');
-    Route::get('/arsip-murid', fn() => redirect()->route('student-archives.index'))->name('arsip-murid');
-
     // Berkas Dokumen Guru & Pendidik (Teacher Documents)
     Route::get('teacher-documents', [\App\Http\Controllers\TeacherDocumentController::class, 'index'])->name('teacher-documents.index');
     Route::post('teacher-documents', [\App\Http\Controllers\TeacherDocumentController::class, 'store'])->name('teacher-documents.store');
@@ -139,21 +157,6 @@ Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,adm
     Route::get('teacher-documents/export/excel', [\App\Http\Controllers\TeacherDocumentController::class, 'exportMatrixExcel'])->name('teacher-documents.export.excel');
     Route::get('teacher-documents/print', [\App\Http\Controllers\TeacherDocumentController::class, 'printMatrix'])->name('teacher-documents.print');
     Route::get('/berkas-guru', fn() => redirect()->route('teacher-documents.index'))->name('berkas-guru');
-
-    // Buku Tamu Admin (Guest Books)
-    Route::get('guest-books', [\App\Http\Controllers\GuestBookController::class, 'index'])->name('guest-books.index');
-    Route::post('guest-books', [\App\Http\Controllers\GuestBookController::class, 'store'])->name('guest-books.store');
-    Route::put('guest-books/{id}', [\App\Http\Controllers\GuestBookController::class, 'update'])->name('guest-books.update');
-    Route::delete('guest-books/{id}', [\App\Http\Controllers\GuestBookController::class, 'destroy'])->name('guest-books.destroy');
-    Route::get('guest-books/export/excel', [\App\Http\Controllers\GuestBookController::class, 'exportExcel'])->name('guest-books.export.excel');
-    Route::get('guest-books/download-pdf', [\App\Http\Controllers\GuestBookController::class, 'downloadPdf'])->name('guest-books.download.pdf');
-    Route::get('guest-books/print', [\App\Http\Controllers\GuestBookController::class, 'print'])->name('guest-books.print');
-
-    // Kelola Kategori Buku Tamu
-    Route::post('guest-books/categories', [\App\Http\Controllers\GuestBookCategoryController::class, 'store'])->name('guest-books.categories.store');
-    Route::put('guest-books/categories/{id}', [\App\Http\Controllers\GuestBookCategoryController::class, 'update'])->name('guest-books.categories.update');
-    Route::delete('guest-books/categories/{id}', [\App\Http\Controllers\GuestBookCategoryController::class, 'destroy'])->name('guest-books.categories.destroy');
-    Route::post('guest-books/categories/{id}/toggle', [\App\Http\Controllers\GuestBookCategoryController::class, 'toggleActive'])->name('guest-books.categories.toggle');
 });
 
 Route::get('/guru', fn() => redirect()->route('teachers.index'))->name('guru');
