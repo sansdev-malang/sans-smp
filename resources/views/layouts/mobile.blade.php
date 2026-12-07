@@ -9,7 +9,7 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="{{ setting('app_name', 'SAANS SMP') }}">
-        <link rel="manifest" href="{{ asset('manifest.json') }}">
+        <link rel="manifest" href="{{ asset('manifest.json?v=009846') }}">
         <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
 
         @if(setting('app_favicon'))
