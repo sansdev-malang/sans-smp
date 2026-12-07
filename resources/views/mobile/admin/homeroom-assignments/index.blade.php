@@ -1,5 +1,24 @@
 <x-mobile-layout :title="'Penugasan Guru'" :subtitle="($stats['total_assignments'] ?? $assignments->total()) . ' penugasan'">
-    <div class="p-4 space-y-4" x-data="{ showAdd: false }">
+    <div class="p-4 space-y-4" x-data="{
+        showAdd: false,
+        togglingId: null,
+        async toggleStatus(id, url) {
+            this.togglingId = id;
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) { window.location.reload(); return; }
+                alert(data.message || 'Gagal mengubah status penugasan.');
+            } catch (e) {
+                alert('Gagal terhubung ke server.');
+            } finally {
+                this.togglingId = null;
+            }
+        }
+    }">
 
         <!-- ACTION HEADER -->
         <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 flex items-center justify-between gap-2">
@@ -50,12 +69,9 @@
                         </span>
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-zinc-800">
-                        <form method="POST" action="{{ route('homeroom-assignments.toggle-status', $asg->id) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-[11px] font-bold">
-                                {{ $asg->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </button>
-                        </form>
+                        <button type="button" @click="toggleStatus({{ $asg->id }}, '{{ route('homeroom-assignments.toggle-status', $asg->id) }}')" :disabled="togglingId === {{ $asg->id }}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-[11px] font-bold disabled:opacity-50">
+                            <span x-text="togglingId === {{ $asg->id }} ? 'Memproses...' : '{{ $asg->is_active ? 'Nonaktifkan' : 'Aktifkan' }}'"></span>
+                        </button>
                         <form method="POST" action="{{ route('homeroom-assignments.destroy', $asg->id) }}" class="m-0">
                             @csrf
                             @method('DELETE')
