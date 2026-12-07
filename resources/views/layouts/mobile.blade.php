@@ -97,18 +97,11 @@
     @php
         $curUser = auth()->user();
         $isAdmin = $curUser && $curUser->isAdmin();
-        $isTeacher = $curUser && ($curUser->isTeacher() || $curUser->isActiveHomeroomTeacher() || $curUser->isGpqTeacher());
+        $empId = $curUser?->employee_id;
         $dbNotifs = $curUser ? $curUser->unreadNotifications : collect();
         $pendingLvsCount = (int) ($pendingLeavesCount ?? 0);
         $myNotifsCount = isset($myNotifications) ? count($myNotifications) : 0;
         $totalNotifs = $dbNotifs->count() + $pendingLvsCount + $myNotifsCount;
-        $activePickupCount = \Illuminate\Support\Facades\Cache::remember('active_pickups_smp', 10, function() {
-            try {
-                return \App\Models\DigitalPickup::where('unit', 'smp')->whereDate('pickup_date', today())->whereIn('status', ['pending', 'called'])->count();
-            } catch (\Throwable $e) {
-                return 0;
-            }
-        });
     @endphp
     <body class="min-h-full bg-[#f3f6f4] dark:bg-[#09090b] text-slate-900 dark:text-slate-50 antialiased selection:bg-[#009846]/20"
           x-data="{ showNotifSheet: false }">
@@ -195,43 +188,18 @@
                 <div class="max-w-xl mx-auto px-2 pt-1.5 pb-1 grid grid-cols-5 gap-1">
                     @php
                         $isDashTab = Request::routeIs('dashboard');
-                        if ($isAdmin) {
-                            $isEmpTab = Request::routeIs('employees.*', 'teachers.*');
-                            $isAttTab = Request::routeIs('attendances.*', 'my-attendance');
-                            $isLeaveTab = Request::routeIs('leaves.*');
-                            $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isEmpTab && !$isAttTab && !$isLeaveTab);
-                            $navItems = [
-                                ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                                ['route' => 'employees.index', 'active' => $isEmpTab, 'icon' => 'users', 'label' => 'Pegawai', 'badge' => 0],
-                                ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Absensi', 'badge' => 0],
-                                ['route' => 'leaves.index', 'active' => $isLeaveTab, 'icon' => 'clipboard-check', 'label' => 'Izin', 'badge' => $pendingLvsCount],
-                                ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
-                            ];
-                        } elseif ($isTeacher) {
-                            $isStudAttTab = Request::routeIs('student-attendances.*', 'student-permits.*');
-                            $isPickupTab = Request::routeIs('digital-pickups.*');
-                            $isStudentsTab = Request::routeIs('students.*');
-                            $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isStudAttTab && !$isPickupTab && !$isStudentsTab);
-                            $navItems = [
-                                ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                                ['route' => 'student-attendances.index', 'active' => $isStudAttTab, 'icon' => 'user-check', 'label' => 'Absen', 'badge' => 0],
-                                ['route' => 'digital-pickups.index', 'active' => $isPickupTab, 'icon' => 'car', 'label' => 'Pickup', 'badge' => $activePickupCount],
-                                ['route' => 'students.index', 'active' => $isStudentsTab, 'icon' => 'users', 'label' => 'Murid', 'badge' => 0],
-                                ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
-                            ];
-                        } else {
-                            $isAttTab = Request::routeIs('attendances.index', 'my-attendance');
-                            $isLeaveTab = Request::routeIs('my-leaves.*');
-                            $isPayTab = Request::routeIs('payslips.*');
-                            $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isAttTab && !$isLeaveTab && !$isPayTab);
-                            $navItems = [
-                                ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                                ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Presensi', 'badge' => 0],
-                                ['route' => 'my-leaves.index', 'active' => $isLeaveTab, 'icon' => 'calendar-plus', 'label' => 'Izin', 'badge' => 0],
-                                ['route' => 'payslips.index', 'active' => $isPayTab, 'icon' => 'wallet', 'label' => 'Slip Gaji', 'badge' => 0],
-                                ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
-                            ];
-                        }
+                        $isAttTab = Request::routeIs('attendances.*', 'my-attendance', 'bonus-reports.*');
+                        $leaveRoute = $empId ? 'my-leaves.index' : ($isAdmin ? 'leaves.index' : 'my-leaves.index');
+                        $isLeaveTab = $empId ? Request::routeIs('my-leaves.*') : Request::routeIs('leaves.*', 'my-leaves.*');
+                        $isPayTab = Request::routeIs('payslips.*');
+                        $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isAttTab && !$isLeaveTab && !$isPayTab);
+                        $navItems = [
+                            ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
+                            ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Presensi', 'badge' => 0],
+                            ['route' => $leaveRoute, 'active' => $isLeaveTab, 'icon' => 'calendar-plus', 'label' => 'Izin', 'badge' => (!$empId && $isAdmin) ? $pendingLvsCount : 0],
+                            ['route' => 'payslips.index', 'active' => $isPayTab, 'icon' => 'wallet', 'label' => 'Slip Gaji', 'badge' => 0],
+                            ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
+                        ];
                     @endphp
                     @foreach($navItems as $item)
                         <a href="{{ route($item['route']) }}" data-mobile-nav-link data-nav-title="{{ $item['label'] }}" class="relative flex flex-col items-center justify-center py-1 rounded-2xl transition-all active:scale-95">

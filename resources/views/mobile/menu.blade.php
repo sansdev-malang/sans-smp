@@ -7,20 +7,20 @@
     $showPicketMenu = $isAdmin || ($empId && \Illuminate\Support\Facades\Cache::remember('user_has_picket_' . $empId, 300, function() use ($empId) {
         return \App\Models\PicketSchedule::where('employee_id', $empId)->exists();
     }));
-    $canAccessRapor = $user?->canAccessRapor();
-    $canAccessMengaji = $user?->canAccessRaporMengaji();
+    $canAccessRapor = $isSuperAdmin || $isExecutive || ($user?->canAccessRapor() ?? false);
+    $canAccessMengaji = $isSuperAdmin || $isExecutive || ($user?->canAccessRaporMengaji() ?? false);
+    $canAccessCbt = $user?->canAccessCbt();
     $isTeacher = $user?->isTeacher() ?? false;
-    $isHomeroom = $user?->isActiveHomeroomTeacher() ?? false;
-    $isGpq = $user?->isGpqTeacher() ?? false;
 
     $groups = [];
 
     if ($isAdmin) {
         $groups['Akademik & Rapor'] = array_values(array_filter([
-            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'] : null,
-            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
             ['route' => 'promotions.index', 'icon' => 'trending-up', 'label' => 'Kenaikan', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'],
             ['route' => 'student-reports.index', 'icon' => 'bar-chart-3', 'label' => 'Rekap Rombel', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
+            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
+            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'] : null,
+            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600', 'external' => true] : null,
         ]));
 
         $groups['Manajemen Siswa'] = [
@@ -57,16 +57,15 @@
             !$isExecutive ? ['route' => 'employee-types.index', 'icon' => 'briefcase', 'label' => 'Tipe Pegawai', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
             !$isExecutive ? ['route' => 'leave-types.index', 'icon' => 'tags', 'label' => 'Tipe Izin', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
         ]));
-    } elseif ($user && ($isTeacher || $isHomeroom || $isGpq)) {
-        $groups['Pembelajaran & Kelas'] = array_values(array_filter([
-            ['route' => 'students.index', 'icon' => 'users', 'label' => 'Data Siswa', 'color' => 'bg-[#009846]/12 text-[#009846]'],
+    } elseif ($user && ($isTeacher || $canAccessMengaji)) {
+        $groups['Pembelajaran'] = array_values(array_filter([
             ['route' => 'student-attendances.index', 'icon' => 'user-check', 'label' => 'Absen Siswa', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'],
             ['route' => 'student-permits.index', 'icon' => 'file-clock', 'label' => 'Izin Siswa', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
             ['route' => 'digital-pickups.index', 'icon' => 'car', 'label' => 'Pickup', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'],
-            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'] : null,
-            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
-            $isHomeroom ? ['route' => 'promotions.index', 'icon' => 'trending-up', 'label' => 'Kenaikan', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'] : null,
             ['route' => 'teacher-documents.index', 'icon' => 'files', 'label' => 'Berkas Guru', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'],
+            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
+            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'] : null,
+            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600', 'external' => true] : null,
         ]));
     }
 

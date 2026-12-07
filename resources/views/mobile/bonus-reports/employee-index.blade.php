@@ -28,8 +28,8 @@
         krsort($periodDays);
         $inColorMap = [
             'rose' => 'text-rose-600 dark:text-rose-400 font-extrabold',
-            'orange' => 'text-orange-500 dark:text-orange-400 font-extrabold',
-            'emerald' => 'text-[#009846] dark:text-emerald-400 font-extrabold',
+            'orange' => 'text-orange-600 dark:text-amber-400 font-extrabold',
+            'emerald' => 'text-emerald-600 dark:text-emerald-400 font-extrabold',
             'slate' => 'text-slate-500 dark:text-zinc-400',
         ];
         $outColorMap = [
@@ -135,7 +135,7 @@
                                     &bull; Pulang <span class="{{ $outClass }}">{{ !empty($d['check_out']) ? substr($d['check_out'], 0, 5) : '-' }}</span>
                                 </p>
                             </div>
-                            <span class="font-mono font-bold shrink-0 {{ $bVal > 0 ? 'text-[#009846] dark:text-emerald-400' : 'text-slate-400' }}">
+                            <span class="font-mono font-bold shrink-0 {{ $bVal > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
                                 {{ $bVal > 0 ? '+Rp ' . number_format($bVal, 0, ',', '.') : 'Rp 0' }}
                             </span>
                         </div>

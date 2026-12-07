@@ -895,7 +895,7 @@
                     <div class="flex flex-col bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2 border border-slate-100 dark:border-slate-800 text-center">
                         <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Masuk</span>
                         <span class="font-extrabold text-[13px] tracking-tight"
-                              :class="(tooltip.data?.check_in && tooltip.data?.check_in !== '-' && tooltip.data?.check_in !== 'Tidak Hadir' && tooltip.data?.check_in !== 'REWARD' && tooltip.data?.check_in !== 'DINAS') ? (tooltip.data?.is_red_late ? 'text-rose-600 dark:text-rose-400' : (tooltip.data?.is_late ? 'text-orange-500 dark:text-orange-400' : 'text-emerald-600 dark:text-emerald-400')) : 'text-slate-800 dark:text-slate-100'"
+                              :class="(tooltip.data?.check_in && tooltip.data?.check_in !== '-' && tooltip.data?.check_in !== 'Tidak Hadir' && tooltip.data?.check_in !== 'REWARD' && tooltip.data?.check_in !== 'DINAS') ? (tooltip.data?.is_red_late ? 'text-rose-600 dark:text-rose-400' : (tooltip.data?.is_late ? 'text-orange-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400')) : 'text-slate-800 dark:text-slate-100'"
                               x-text="tooltip.data?.check_in || '-'">
                         </span>
                         <template x-if="tooltip.data?.check_in && tooltip.data?.check_in !== '-' && tooltip.data?.is_red_late">
