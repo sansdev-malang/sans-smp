@@ -178,9 +178,7 @@ class TeacherController extends Controller
      */
     public function edit($id)
     {
-        $teacherType = $this->getTeacherType();
-        $teacher = Employee::where('employee_type_id', $teacherType->id)->findOrFail($id);
-        return view('admin.teachers.edit', compact('teacher'));
+        return redirect()->route('teachers.index');
     }
 
     /**

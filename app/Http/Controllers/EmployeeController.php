@@ -88,16 +88,14 @@ class EmployeeController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        public function create()
+    public function create()
     {
-        $employeeTypes = \App\Models\EmployeeType::all();
-        return view('admin.employees.create', compact('employeeTypes'));
+        return redirect()->route('employees.index');
     }
 
     public function edit(Employee $employee)
     {
-        $employeeTypes = \App\Models\EmployeeType::all();
-        return view('admin.employees.edit', compact('employee', 'employeeTypes'));
+        return redirect()->route('employees.index');
     }
 
     public function store(Request $request)
