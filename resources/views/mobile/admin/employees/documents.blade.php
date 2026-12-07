@@ -181,7 +181,14 @@
                                 <input type="text" name="notes" x-model="formNotes" placeholder="Contoh: Catatan atau keterangan tambahan" class="w-full h-11 px-3 rounded-2xl bg-slate-50 border">
                             </div>
                         @endif
-                        <input type="file" name="file" :required="modalMode !== 'edit'" :accept="formCategory === 'other' ? 'application/pdf,.pdf,image/*' : 'application/pdf,.pdf'" class="w-full text-xs">
+                        <div>
+                            <input type="file" name="file" :required="modalMode !== 'edit'"
+                                   :accept="formCategory === 'other' ? 'application/pdf,.pdf,image/*' : 'application/pdf,.pdf'"
+                                   onchange="window.compressUnitMobAdmFile(this, 'uMobAdmOptInfo')"
+                                   class="w-full text-xs">
+                            <p class="text-[10px] text-slate-400 mt-1" x-text="formCategory === 'other' ? 'Gambar bebas ukuran (otomatis dioptimasi). PDF maks 10MB.' : 'Hanya file PDF (maks 10MB).'"></p>
+                            <p id="uMobAdmOptInfo" class="text-[11px] text-[#009846] mt-0.5"></p>
+                        </div>
                         <button type="submit" class="w-full h-11 rounded-2xl bg-[#009846] text-white font-extrabold">Simpan &amp; Sinkronkan</button>
                     </form>
                 </div>
@@ -191,5 +198,49 @@
     <script>
         window.__uMobAdmEmpMap = @json($unitAdmEmpMap);
         window.__uMobAdmDocMap = @json($unitAdmDocMap);
+        window.compressUnitMobAdmFile = async function(inputEl, infoId) {
+            const f = inputEl.files && inputEl.files[0];
+            if (!f) return;
+            const info = document.getElementById(infoId);
+            if (!f.type || !f.type.startsWith('image/') || f.type.includes('svg') || f.size < 250 * 1024) {
+                if (info) info.textContent = `Ukuran file: ${Math.max(1, Math.round(f.size / 1024))} KB`;
+                return;
+            }
+            const form = inputEl.closest('form');
+            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+            if (submitBtn) submitBtn.disabled = true;
+            if (info) info.textContent = 'Mengoptimasi gambar...';
+            try {
+                const bm = await createImageBitmap(f);
+                let w = bm.width, h = bm.height;
+                const max = 1600;
+                if (w > max || h > max) {
+                    const r = Math.min(max / w, max / h);
+                    w = Math.max(1, Math.round(w * r));
+                    h = Math.max(1, Math.round(h * r));
+                }
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                c.getContext('2d').drawImage(bm, 0, 0, w, h);
+                if (bm.close) bm.close();
+                const blob = await new Promise((res) => c.toBlob(res, 'image/webp', 0.82))
+                    || await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.84));
+                if (blob && blob.size < f.size) {
+                    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+                    const out = new File([blob], f.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
+                    const dt = new DataTransfer();
+                    dt.items.add(out);
+                    inputEl.files = dt.files;
+                    if (info) info.textContent = `✓ Dioptimasi otomatis: ${Math.round(f.size / 1024)} KB → ${Math.max(1, Math.round(out.size / 1024))} KB`;
+                } else if (info) {
+                    info.textContent = `Ukuran file: ${Math.max(1, Math.round(f.size / 1024))} KB`;
+                }
+            } catch (e) {
+                if (info) info.textContent = `Ukuran file: ${Math.max(1, Math.round(f.size / 1024))} KB`;
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        };
     </script>
 </x-mobile-layout>

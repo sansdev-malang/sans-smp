@@ -19,6 +19,35 @@ class FileOptimizerService
     protected const QUALITY = 80;
 
     /**
+     * Validation rules for "other" employee documents (images compressed seamlessly, PDFs capped at 10MB).
+     *
+     * @return array<int, mixed>
+     */
+    public static function otherDocumentFileRules(bool $required = true): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'file',
+            'mimes:pdf,jpg,jpeg,png,webp',
+            'extensions:pdf,jpg,jpeg,png,webp',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! $value instanceof UploadedFile) {
+                    return;
+                }
+                $mime = strtolower((string) $value->getMimeType());
+                $ext = strtolower((string) ($value->getClientOriginalExtension() ?: $value->extension()));
+                $isImage = str_starts_with($mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true);
+                if ($isImage) {
+                    return;
+                }
+                if ($value->getSize() > 10 * 1024 * 1024) {
+                    $fail('Ukuran file PDF maksimal 10 MB.');
+                }
+            },
+        ];
+    }
+
+    /**
      * Optimize and store an uploaded file (Image or PDF).
      *
      * @param UploadedFile $file

@@ -65,7 +65,7 @@ class UnitEmployeeDocumentController extends Controller
             'diploma_number' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:1000',
             'file' => $category === 'other'
-                ? 'required|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240'
+                ? FileOptimizerService::otherDocumentFileRules(true)
                 : 'required|file|mimes:pdf|mimetypes:application/pdf|extensions:pdf|max:10240',
         ];
 
@@ -162,7 +162,7 @@ class UnitEmployeeDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => FileOptimizerService::otherDocumentFileRules(false),
         ]);
 
         $disk = Storage::disk('public');

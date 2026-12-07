@@ -170,7 +170,7 @@ class MyDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => FileOptimizerService::otherDocumentFileRules(true),
         ], [
             'title.required' => 'Judul dokumen wajib diisi.',
             'file.required' => 'File dokumen wajib dipilih.',
@@ -220,7 +220,7 @@ class MyDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|extensions:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => FileOptimizerService::otherDocumentFileRules(false),
         ]);
 
         $disk = Storage::disk('public');
