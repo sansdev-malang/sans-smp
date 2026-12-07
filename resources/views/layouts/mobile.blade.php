@@ -143,6 +143,14 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+                <a href="{{ route('ui-mode.switch', 'desktop') }}"
+                   data-nav-title="Tampilan Desktop"
+                   class="w-9 h-9 rounded-full bg-slate-100/80 dark:bg-zinc-900 text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform"
+                   title="Buka Tampilan Desktop"
+                   aria-label="Buka Tampilan Desktop">
+                    <i data-lucide="monitor" class="w-[18px] h-[18px]"></i>
+                </a>
+
                 <button type="button" @click="showNotifSheet = true" class="relative w-9 h-9 rounded-full bg-slate-100/80 dark:bg-zinc-900 text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform" aria-label="Notifikasi">
                     <i data-lucide="bell" class="w-[18px] h-[18px]"></i>
                     @if($totalNotifs > 0)
