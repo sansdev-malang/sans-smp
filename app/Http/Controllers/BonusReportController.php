@@ -352,15 +352,17 @@ class BonusReportController extends Controller
 
                 if (isset($report['daily_details'])) {
                     $details = $report['daily_details'];
+                    $empPayload = $report['employee'] ?? [];
                     foreach ($details as $dateStr => &$detail) {
                         $bonusDetail = $bonusDetails[$dateStr] ?? null;
                         $detail['calculated_bonus'] = $bonusDetail ? (float)($bonusDetail['bonus_nominal'] ?? 0.00) : (float)($detail['bonus_nominal'] ?? 0.00);
                         if (empty($detail['check_in']) && !empty($bonusDetail['check_in'])) {
                             $detail['check_in'] = $bonusDetail['check_in'];
                         }
-                        if (!isset($detail['is_late']) && isset($bonusDetail['late_minutes'])) {
-                            $detail['is_late'] = ($bonusDetail['late_minutes'] > 0);
+                        if (empty($detail['check_out']) && !empty($bonusDetail['check_out'])) {
+                            $detail['check_out'] = $bonusDetail['check_out'];
                         }
+                        $detail = \App\Support\AttendanceTimingHelper::enrichDetail((string) $dateStr, $detail, $empPayload);
                     }
                     $report['daily_details'] = $details;
                 }

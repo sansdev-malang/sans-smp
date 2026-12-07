@@ -1,4 +1,4 @@
-<x-mobile-layout title="Uang Kehadiran Saya" subtitle="Kalender Kehadiran & Cut-off Payroll" :backUrl="route('mobile.menu')">
+<x-mobile-layout title="Presensi & Uang Hadir" subtitle="Kalender Kehadiran & Cut-off Payroll" :backUrl="route('mobile.menu')">
     @php
         \Carbon\Carbon::setLocale('id');
         $selectedMonth = \Carbon\Carbon::parse(($month ?? date('Y-m')) . '-01');
@@ -26,23 +26,19 @@
             }
         }
         krsort($periodDays);
+        $inColorMap = [
+            'rose' => 'text-rose-600 dark:text-rose-400 font-extrabold',
+            'orange' => 'text-orange-500 dark:text-orange-400 font-extrabold',
+            'emerald' => 'text-[#009846] dark:text-emerald-400 font-extrabold',
+            'slate' => 'text-slate-500 dark:text-zinc-400',
+        ];
+        $outColorMap = [
+            'rose' => 'text-rose-600 dark:text-rose-400 font-extrabold',
+            'slate' => 'text-slate-500 dark:text-zinc-400',
+        ];
     @endphp
 
-    <div class="space-y-3.5">
-        {{-- Month Switcher --}}
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-xs">
-            <a href="{{ $prevMonthUrl }}" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-            </a>
-            <form method="GET" action="{{ route('bonus-reports.index') }}" class="flex-1 text-center">
-                <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-                    class="h-9 px-3 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100">
-            </form>
-            <a href="{{ $nextMonthUrl }}" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-            </a>
-        </div>
-
+    <div class="p-4 space-y-3.5">
         @if($reports->isEmpty())
             <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-6 text-center space-y-2">
                 <i data-lucide="user-x" class="w-8 h-8 text-amber-600 mx-auto"></i>
@@ -50,15 +46,16 @@
                 <p class="text-xs text-amber-700 dark:text-amber-400">Akun Anda belum ditautkan dengan data pegawai HRD.</p>
             </div>
         @else
-            {{-- Total Card --}}
-            <div class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-2xl p-4 text-white shadow-sm space-y-2.5">
+            {{-- Total Card (DI ATAS) --}}
+            <div class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-3xl p-4 text-white shadow-sm space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-[11px] text-emerald-100 uppercase tracking-wider font-semibold">Uang Kehadiran Periode Ini</p>
+                        <p class="text-[11px] text-emerald-100 uppercase tracking-wider font-semibold">Estimasi Uang Kehadiran</p>
                         <p class="text-2xl font-extrabold font-mono mt-0.5">Rp {{ number_format($cutoffBonus, 0, ',', '.') }}</p>
-                        <p class="text-[11px] text-emerald-100 mt-0.5">{{ \Carbon\Carbon::parse($cutOffStart)->format('d M') }} - {{ \Carbon\Carbon::parse($cutOffEnd)->format('d M Y') }}</p>
+                        <p class="text-[11px] text-emerald-100 mt-0.5">{{ \Carbon\Carbon::parse($cutOffStart)->translatedFormat('d M') }} – {{ \Carbon\Carbon::parse($cutOffEnd)->translatedFormat('d M Y') }}</p>
                     </div>
                     <a href="{{ route('bonus-reports.index', array_merge(request()->query(), ['refresh' => 1])) }}"
+                        data-nav-title="Presensi"
                         class="p-2 rounded-xl bg-white/15 text-white">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                     </a>
@@ -66,23 +63,40 @@
                 <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/15 text-center text-[11px]">
                     <div class="bg-white/10 rounded-xl py-1.5">
                         <div class="text-emerald-100 text-[10px]">Hadir</div>
-                        <div class="font-bold font-mono">{{ $countHadir }}</div>
+                        <div class="font-bold font-mono">{{ $countHadir }} Hr</div>
                     </div>
                     <div class="bg-white/10 rounded-xl py-1.5">
                         <div class="text-emerald-100 text-[10px]">Telat</div>
-                        <div class="font-bold font-mono">{{ $countTelat }}</div>
+                        <div class="font-bold font-mono">{{ $countTelat }} Kali</div>
                     </div>
                     <div class="bg-white/10 rounded-xl py-1.5">
                         <div class="text-emerald-100 text-[10px]">Izin</div>
-                        <div class="font-bold font-mono">{{ $countIzin }}</div>
+                        <div class="font-bold font-mono">{{ $countIzin }} Hr</div>
                     </div>
                     <div class="bg-white/10 rounded-xl py-1.5">
                         <div class="text-emerald-100 text-[10px]">Alpa</div>
-                        <div class="font-bold font-mono">{{ $countAlfa }}</div>
+                        <div class="font-bold font-mono">{{ $countAlfa }} Hr</div>
                     </div>
                 </div>
             </div>
+        @endif
 
+        {{-- Month Switcher (DI BAWAH ESTIMASI) --}}
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-xs">
+            <a href="{{ $prevMonthUrl }}" data-nav-title="Presensi" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </a>
+            <form method="GET" action="{{ route('bonus-reports.index') }}" class="flex-1 text-center">
+                <input type="month" name="month" value="{{ $month }}" data-loading-title="Presensi"
+                    onchange="window.showMobilePageSkeleton?.('Presensi'); this.form.submit()"
+                    class="w-full h-9 px-3 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 text-center">
+            </form>
+            <a href="{{ $nextMonthUrl }}" data-nav-title="Presensi" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+
+        @if($reports->isNotEmpty())
             {{-- Export Quick Links --}}
             <div class="grid grid-cols-2 gap-2">
                 <a href="{{ route('bonus-reports.export', array_merge(request()->query(), ['format' => 'excel'])) }}"
@@ -107,18 +121,22 @@
                         @php
                             $bVal = (float) ($d['calculated_bonus'] ?? 0);
                             $cDate = \Carbon\Carbon::parse($dStr);
+                            $inColorKey = $d['check_in_color'] ?? (!empty($d['is_red_late']) ? 'rose' : (!empty($d['is_late']) ? 'orange' : ((!empty($d['check_in']) && preg_match('/^\d{2}:\d{2}/', (string)$d['check_in'])) ? 'emerald' : 'slate')));
+                            $outColorKey = $d['check_out_color'] ?? (!empty($d['is_early_checkout']) ? 'rose' : 'slate');
+                            $inClass = $inColorMap[$inColorKey] ?? $inColorMap['slate'];
+                            $outClass = $outColorMap[$outColorKey] ?? $outColorMap['slate'];
                         @endphp
                         <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
                                 <p class="font-bold text-slate-900 dark:text-slate-100">{{ $cDate->translatedFormat('D, d M Y') }}</p>
-                                <p class="text-[11px] text-slate-500">
-                                    {{ $d['status'] ?? '-' }}
-                                    @if(!empty($d['check_in'])) &bull; {{ substr($d['check_in'], 0, 5) }} @endif
-                                    @if(!empty($d['is_late']) && !empty($d['late_minutes'])) &bull; <span class="text-amber-600">Telat {{ $d['late_minutes'] }}m</span> @endif
+                                <p class="text-[11px] text-slate-500 font-mono">
+                                    <span class="font-sans">{{ $d['status'] ?? '-' }}</span>
+                                    &bull; Masuk <span class="{{ $inClass }}">{{ !empty($d['check_in']) ? substr($d['check_in'], 0, 5) : '-' }}</span>
+                                    &bull; Pulang <span class="{{ $outClass }}">{{ !empty($d['check_out']) ? substr($d['check_out'], 0, 5) : '-' }}</span>
                                 </p>
                             </div>
                             <span class="font-mono font-bold shrink-0 {{ $bVal > 0 ? 'text-[#009846] dark:text-emerald-400' : 'text-slate-400' }}">
-                                Rp {{ number_format($bVal, 0, ',', '.') }}
+                                {{ $bVal > 0 ? '+Rp ' . number_format($bVal, 0, ',', '.') : 'Rp 0' }}
                             </span>
                         </div>
                     @empty

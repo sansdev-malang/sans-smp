@@ -241,9 +241,11 @@ class AttendanceController extends Controller
 
                     if (isset($report['daily_details'])) {
                         $details = $report['daily_details'];
+                        $empPayload = $report['employee'] ?? [];
                         foreach ($details as $dateStr => &$detail) {
                             $bonusDetail = $bonusDetails[$dateStr] ?? null;
                             $detail['calculated_bonus'] = $bonusDetail ? (float)($bonusDetail['bonus_nominal'] ?? 0.00) : 0.00;
+                            $detail = \App\Support\AttendanceTimingHelper::enrichDetail((string) $dateStr, $detail, $empPayload);
                         }
                         $report['daily_details'] = $details;
                     }
@@ -384,7 +386,7 @@ class AttendanceController extends Controller
                     }
                 }
 
-                $dailyDetails[$dStr] = [
+                $dailyDetails[$dStr] = \App\Support\AttendanceTimingHelper::enrichDetail($dStr, [
                     'date' => $dStr,
                     'status' => $status,
                     'check_in' => $checkIn,
@@ -395,7 +397,7 @@ class AttendanceController extends Controller
                     'shift_name' => 'Shift Reguler',
                     'shift_start' => '07:00',
                     'shift_end' => '15:30'
-                ];
+                ], ['position' => $emp->position ?? '-']);
 
                 $cur->addDay();
             }

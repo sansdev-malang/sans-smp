@@ -895,7 +895,7 @@
                     <div class="flex flex-col bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2 border border-slate-100 dark:border-slate-800 text-center">
                         <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Masuk</span>
                         <span class="font-extrabold text-[13px] tracking-tight"
-                              :class="(tooltip.data?.check_in && tooltip.data?.check_in !== '-') ? (tooltip.data?.is_red_late ? 'text-rose-600 dark:text-rose-400' : (tooltip.data?.is_late ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100')) : 'text-slate-800 dark:text-slate-100'"
+                              :class="(tooltip.data?.check_in && tooltip.data?.check_in !== '-' && tooltip.data?.check_in !== 'Tidak Hadir' && tooltip.data?.check_in !== 'REWARD' && tooltip.data?.check_in !== 'DINAS') ? (tooltip.data?.is_red_late ? 'text-rose-600 dark:text-rose-400' : (tooltip.data?.is_late ? 'text-orange-500 dark:text-orange-400' : 'text-emerald-600 dark:text-emerald-400')) : 'text-slate-800 dark:text-slate-100'"
                               x-text="tooltip.data?.check_in || '-'">
                         </span>
                         <template x-if="tooltip.data?.check_in && tooltip.data?.check_in !== '-' && tooltip.data?.is_red_late">
@@ -924,11 +924,11 @@
                     <div class="flex flex-col bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2 border border-slate-100 dark:border-slate-800 text-center">
                         <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Pulang</span>
                         <span class="font-extrabold text-[13px] tracking-tight"
-                              :class="tooltip.data?.is_early_checkout ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100'"
+                              :class="tooltip.data?.is_early_checkout ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100'"
                               x-text="tooltip.data?.check_out || '-'">
                         </span>
                         <template x-if="tooltip.data?.check_out && tooltip.data?.check_out !== '-' && tooltip.data?.is_early_checkout">
-                            <span class="text-[8px] font-bold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-md mt-1 mx-auto leading-none"
+                            <span class="text-[8px] font-bold text-rose-700 bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 px-1.5 py-0.5 rounded-md mt-1 mx-auto leading-none"
                                   x-text="'Pulang awal ' + formatDuration(tooltip.data?.early_checkout_minutes)">
                             </span>
                         </template>

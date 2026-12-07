@@ -226,7 +226,7 @@
                             $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isAttTab && !$isLeaveTab && !$isPayTab);
                             $navItems = [
                                 ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                                ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Hadir', 'badge' => 0],
+                                ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Presensi', 'badge' => 0],
                                 ['route' => 'my-leaves.index', 'active' => $isLeaveTab, 'icon' => 'calendar-plus', 'label' => 'Izin', 'badge' => 0],
                                 ['route' => 'payslips.index', 'active' => $isPayTab, 'icon' => 'wallet', 'label' => 'Slip Gaji', 'badge' => 0],
                                 ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
@@ -420,13 +420,13 @@
                 });
                 document.addEventListener('change', (e) => {
                     const el = e.target;
-                    if (!el || el.tagName !== 'SELECT') return;
+                    if (!el || (el.tagName !== 'SELECT' && el.tagName !== 'INPUT')) return;
                     if (!(el.getAttribute('onchange') || '').includes('submit')) return;
                     const form = el.closest('form');
                     if (!form || form.hasAttribute('data-no-loader')) return;
-                    if ((form.getAttribute('method') || 'GET').toUpperCase() === 'GET') showMobilePageSkeleton();
+                    if ((form.getAttribute('method') || 'GET').toUpperCase() === 'GET') showMobilePageSkeleton(el.getAttribute('data-loading-title') || null);
                     else { document.getElementById('global-loading-overlay')?.classList.remove('hidden'); if (typeof NProgress !== 'undefined') NProgress.start(); }
-                });
+                }, true);
                 window.addEventListener('pageshow', () => resetMobilePageSkeleton());
             })();
 
