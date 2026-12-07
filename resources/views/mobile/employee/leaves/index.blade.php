@@ -118,7 +118,10 @@
                         </div>
                     </div>
                     <textarea name="reason" rows="3" placeholder="Alasan / keterangan izin..." class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs">{{ old('reason') }}</textarea>
-                    <input type="file" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="w-full text-xs text-slate-500">
+                    <div>
+                        <input type="file" name="attachment" data-leave-attachment accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="w-full text-xs text-slate-500">
+                        <span class="text-[10px] text-slate-400 block mt-1">Gambar bebas ukuran (dioptimasi otomatis). PDF/DOC maks. 5MB.</span>
+                    </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" @click="showAdd = false" class="h-11 rounded-2xl border border-slate-200 dark:border-zinc-700 text-xs font-bold">Batal</button>
                         <button type="submit" class="h-11 rounded-2xl bg-[#009846] text-white text-xs font-extrabold">Kirim Pengajuan</button>
@@ -127,4 +130,5 @@
             </div>
         </div>
     </div>
+    @include('partials.leave-attachment-optimizer')
 </x-mobile-layout>

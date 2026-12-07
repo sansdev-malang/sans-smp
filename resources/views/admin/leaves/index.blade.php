@@ -776,7 +776,8 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-455 dark:text-slate-500 uppercase tracking-wider mb-2">Berkas Lampiran</label>
-                                <input type="file" name="attachment" class="w-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none">
+                                <input type="file" name="attachment" data-leave-attachment accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="w-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none">
+                                <span class="text-[10px] text-slate-400 block mt-1">Gambar bebas ukuran (otomatis dioptimasi). PDF/DOC/DOCX maks. 5MB.</span>
                             </div>
                         </div>
                         <div class="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
@@ -796,4 +797,5 @@
             }
         }
     </style>
+    @include('partials.leave-attachment-optimizer')
 </x-admin-layout>

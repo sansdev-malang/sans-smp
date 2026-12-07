@@ -130,13 +130,15 @@
                     <textarea name="reason" rows="2" placeholder="Keterangan..." class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs"></textarea>
                     <div>
                         <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Berkas Lampiran (Opsional)</label>
-                        <input type="file" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="w-full text-xs text-slate-500">
+                        <input type="file" name="attachment" data-leave-attachment accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="w-full text-xs text-slate-500">
+                        <span class="text-[10px] text-slate-400 block mt-1">Gambar bebas ukuran (dioptimasi otomatis). PDF/DOC maks. 5MB.</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" @click="showAdd = false" class="h-11 rounded-2xl border border-slate-200 dark:border-zinc-700 text-xs font-bold">Batal</button>
                         <button type="submit" class="h-11 rounded-2xl bg-[#009846] text-white text-xs font-extrabold">Simpan</button>
                     </div>
                 </form>
+                @include('partials.leave-attachment-optimizer')
             </div>
         </div>
 

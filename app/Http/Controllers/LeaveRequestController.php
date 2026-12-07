@@ -5,10 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\LeaveRequest;
 use App\Models\Employee;
 use App\Models\Attendance;
+use App\Services\LeaveAttachmentService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
 
 class LeaveRequestController extends Controller
 {
@@ -128,7 +127,7 @@ class LeaveRequestController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'nullable|string',
-            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,doc,docx|extensions:pdf,png,jpg,jpeg,doc,docx|max:2048',
+            'attachment' => LeaveAttachmentService::validationRules(),
         ], [
             'employee_id.required' => 'Pegawai harus dipilih.',
             'employee_id.exists' => 'Pegawai yang dipilih tidak valid.',
@@ -140,8 +139,8 @@ class LeaveRequestController extends Controller
             'end_date.date' => 'Format tanggal selesai tidak valid.',
             'end_date.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
             'attachment.file' => 'Lampiran harus berupa file.',
-            'attachment.mimes' => 'Format file lampiran harus berupa PDF, PNG, JPG, JPEG, DOC, atau DOCX.',
-            'attachment.max' => 'Ukuran file lampiran maksimal 2MB.',
+            'attachment.mimes' => 'Format file lampiran harus berupa PDF, PNG, JPG, JPEG, WEBP, DOC, atau DOCX.',
+            'attachment.extensions' => 'Ekstensi file lampiran harus berupa PDF, PNG, JPG, JPEG, WEBP, DOC, atau DOCX.',
         ]);
 
         $leaveType = \App\Models\LeaveType::findOrFail($validated['leave_type_id']);
@@ -188,29 +187,7 @@ class LeaveRequestController extends Controller
         }
 
         if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $extension = strtolower($file->extension());
-            
-            if (in_array($extension, ['png', 'jpg', 'jpeg'])) {
-                // Compress image
-                $manager = new ImageManager(new Driver());
-                $image = $manager->decode($file);
-                $image->scaleDown(width: 1000);
-                
-                $filename = 'attachments/leaves/' . uniqid() . '.webp';
-                $fullPath = storage_path('app/public/' . $filename);
-                
-                if (!file_exists(dirname($fullPath))) {
-                    mkdir(dirname($fullPath), 0755, true);
-                }
-                
-                $image->save($fullPath, 80);
-                $validated['attachment'] = $filename;
-            } else {
-                // Store non-images (PDF, DOC) normally
-                $path = $file->store('attachments/leaves', 'public');
-                $validated['attachment'] = $path;
-            }
+            $validated['attachment'] = LeaveAttachmentService::store($request->file('attachment'));
         }
 
         $validated['status'] = $leaveType->requires_approval ? 'Pending' : 'Approved';

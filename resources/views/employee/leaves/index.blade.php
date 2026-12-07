@@ -686,9 +686,10 @@
                             </label>
                             <input type="file" 
                                    name="attachment" 
-                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" 
+                                   data-leave-attachment
+                                   accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" 
                                    class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-indigo-950/40 dark:file:text-indigo-300 cursor-pointer">
-                            <span class="text-[11px] text-slate-400 dark:text-slate-500 block mt-1">Format: PDF, PNG, JPG, JPEG, DOC, DOCX. Maksimal 2MB.</span>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500 block mt-1">Gambar (PNG, JPG, JPEG, WEBP) bebas ukuran — otomatis dioptimasi. PDF/DOC/DOCX maks. 5MB.</span>
                             @error('attachment')
                                 <span class="text-[11px] text-rose-500 block mt-1">{{ $message }}</span>
                             @enderror
@@ -718,6 +719,7 @@
                 </div>
             </div>
         </template>
+        @include('partials.leave-attachment-optimizer')
 
     </div>
 </x-admin-layout>
