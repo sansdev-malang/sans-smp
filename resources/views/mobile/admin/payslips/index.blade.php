@@ -19,9 +19,66 @@
     <div class="p-4 space-y-4" x-data="{
         search: '',
         statusFilter: 'all',
+        currentMonth: @js($month),
+        loadingMonth: false,
+        adminMonthController: null,
+        adminMonthToken: 0,
         currentYear: {{ (int) $year }},
         maxYear: {{ (int) $maxYear }},
         loadingYear: false,
+        formatMonthId(ym) {
+            const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            const [y, m] = String(ym || '').split('-').map(Number);
+            if (!y || !m || m < 1 || m > 12) return ym;
+            return months[m - 1] + ' ' + y;
+        },
+        shiftMonth(ym, delta) {
+            const [y, m] = String(ym || '').split('-').map(Number);
+            if (!y || !m) return ym;
+            const d = new Date(y, m - 1 + delta, 1);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        },
+        async switchAdminMonth(targetMonth) {
+            if (!targetMonth) return;
+            if (this.adminMonthController) this.adminMonthController.abort();
+            this.adminMonthController = new AbortController();
+            const myToken = ++this.adminMonthToken;
+            this.currentMonth = targetMonth;
+            this.loadingMonth = true;
+
+            const sub = document.getElementById('mobile-header-subtitle');
+            const label = this.formatMonthId(targetMonth);
+            if (sub) { sub.textContent = label; sub.dataset.origSubtitle = label; }
+
+            const url = new URL(@js(route('payslips.index')), window.location.origin);
+            url.searchParams.set('month', targetMonth);
+            window.history.replaceState({}, '', url.pathname + url.search);
+
+            try {
+                const res = await fetch(url.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: this.adminMonthController.signal
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const html = await res.text();
+                if (myToken !== this.adminMonthToken) return;
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                for (const id of ['admin-payslip-list-region', 'admin-payslip-notes-region', 'admin-payslip-hero-summary', 'admin-payslip-status-pills']) {
+                    const nextEl = doc.getElementById(id);
+                    const curEl = document.getElementById(id);
+                    if (nextEl && curEl) curEl.innerHTML = nextEl.innerHTML;
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                window.location.href = url.toString();
+                return;
+            } finally {
+                if (myToken === this.adminMonthToken) {
+                    this.loadingMonth = false;
+                }
+            }
+        },
         async switchYear(targetYear) {
             if (this.loadingYear || targetYear > this.maxYear || targetYear < 2020) return;
             this.loadingYear = true;
@@ -57,8 +114,8 @@
             <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Rekap Slip Pegawai</span>
-                    <div class="text-lg font-extrabold mt-0.5 truncate">{{ $currentDate->translatedFormat('F Y') }}</div>
-                    <div class="text-[11px] text-emerald-100/90 mt-0.5">
+                    <div class="text-lg font-extrabold mt-0.5 truncate" x-text="formatMonthId(currentMonth)">{{ $currentDate->translatedFormat('F Y') }}</div>
+                    <div id="admin-payslip-hero-summary" class="text-[11px] text-emerald-100/90 mt-0.5">
                         {{ $employees->whereNotNull('payslip_url')->count() }} dari {{ $employees->count() }} slip tersedia
                     </div>
                 </div>
@@ -67,42 +124,66 @@
                 </div>
             </section>
 
-            <!-- MONTH SWITCHER (ADMIN) -->
-            <form method="GET" action="{{ route('payslips.index') }}"
-                  class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-2 flex items-center justify-between gap-2 shadow-2xs">
-                <a href="{{ route('payslips.index', ['month' => $prevMonth]) }}" class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-700 dark:text-zinc-200 active:scale-95 transition">
+            <!-- MONTH SWITCHER (ADMIN AJAX) -->
+            <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-2 shadow-sm flex items-center justify-between gap-2">
+                <a :href="'{{ route('payslips.index') }}?month=' + shiftMonth(currentMonth, -1)" data-no-loader
+                   @click.prevent="switchAdminMonth(shiftMonth(currentMonth, -1))"
+                   class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200/70 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0"
+                   aria-label="Periode Sebelumnya">
                     <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </a>
-                <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-                       class="h-10 px-3 bg-transparent border-0 text-xs font-extrabold text-slate-900 dark:text-white text-center font-mono">
-                <a href="{{ route('payslips.index', ['month' => $nextMonth]) }}" class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-700 dark:text-zinc-200 active:scale-95 transition">
+                <div class="flex-1 min-w-0 text-center px-2 select-none">
+                    <div class="text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate" x-text="formatMonthId(currentMonth)">{{ $currentDate->translatedFormat('F Y') }}</div>
+                    <div class="text-[10.5px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5 truncate" x-text="'Periode ' + currentMonth">Periode {{ $month }}</div>
+                </div>
+                <a :href="'{{ route('payslips.index') }}?month=' + shiftMonth(currentMonth, 1)" data-no-loader
+                   @click.prevent="switchAdminMonth(shiftMonth(currentMonth, 1))"
+                   class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200/70 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-200 active:scale-95 transition shrink-0"
+                   aria-label="Periode Berikutnya">
                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </a>
-            </form>
+            </div>
 
-            @if(!empty($globalNote) || !empty($periodNote))
-                <section class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 rounded-3xl p-4 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
-                    <p class="font-extrabold flex items-center gap-1.5"><i data-lucide="info" class="w-4 h-4"></i> Catatan HRD</p>
-                    @if(!empty($periodNote))
-                        <p class="whitespace-pre-line leading-relaxed">{{ $periodNote }}</p>
-                    @endif
-                    @if(!empty($globalNote))
-                        <p class="whitespace-pre-line leading-relaxed opacity-90">{{ $globalNote }}</p>
-                    @endif
-                </section>
-            @endif
+            <div id="admin-payslip-notes-region">
+                @if(!empty($globalNote) || !empty($periodNote))
+                    <section class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 rounded-3xl p-4 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
+                        <p class="font-extrabold flex items-center gap-1.5"><i data-lucide="info" class="w-4 h-4"></i> Catatan HRD</p>
+                        @if(!empty($periodNote))
+                            <p class="whitespace-pre-line leading-relaxed">{{ $periodNote }}</p>
+                        @endif
+                        @if(!empty($globalNote))
+                            <p class="whitespace-pre-line leading-relaxed opacity-90">{{ $globalNote }}</p>
+                        @endif
+                    </section>
+                @endif
+            </div>
 
             <div class="space-y-2.5">
                 <input type="search" x-model="search" placeholder="Cari nama pegawai atau NIY..."
                        class="w-full h-11 px-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
-                <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                <div id="admin-payslip-status-pills" class="flex gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" @click="statusFilter = 'all'" :class="statusFilter === 'all' ? 'bg-[#009846] text-white' : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800'" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">Semua ({{ $employees->count() }})</button>
                     <button type="button" @click="statusFilter = 'ready'" :class="statusFilter === 'ready' ? 'bg-[#009846] text-white' : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800'" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">Tersedia ({{ $employees->whereNotNull('payslip_url')->count() }})</button>
                     <button type="button" @click="statusFilter = 'pending'" :class="statusFilter === 'pending' ? 'bg-[#009846] text-white' : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800'" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap">Belum Ada ({{ $employees->whereNull('payslip_url')->count() }})</button>
                 </div>
             </div>
 
-            <div class="space-y-2.5">
+            <div x-show="loadingMonth" x-cloak class="space-y-2.5">
+                @for($skAdmin = 0; $skAdmin < 4; $skAdmin++)
+                    <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 space-y-3 animate-pulse">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="space-y-2 flex-1">
+                                <div class="h-4 w-40 rounded-lg bg-slate-200 dark:bg-zinc-800"></div>
+                                <div class="h-3 w-28 rounded-md bg-slate-100 dark:bg-zinc-800/70"></div>
+                            </div>
+                            <div class="h-6 w-16 rounded-full bg-slate-100 dark:bg-zinc-800"></div>
+                        </div>
+                        <div class="h-10 w-full rounded-2xl bg-slate-100 dark:bg-zinc-800/80"></div>
+                    </div>
+                @endfor
+            </div>
+
+            <div id="admin-payslip-list-region" x-show="!loadingMonth" class="space-y-2.5">
                 @forelse($employees as $emp)
                     @php
                         $hasUrl = !empty($emp->payslip_url);

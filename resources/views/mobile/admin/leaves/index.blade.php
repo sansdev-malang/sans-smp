@@ -12,7 +12,7 @@
 @endphp
 
 <x-mobile-layout :title="'Izin & Cuti Pegawai'" :subtitle="$pendingCount . ' menunggu approval'">
-    <div class="p-4 space-y-4"
+    <div class="p-4 space-y-4" data-ajax-scope
          x-data="{
             showAdd: {{ $errors->any() ? 'true' : 'false' }},
             showLeaveTypePicker: false,
@@ -84,6 +84,7 @@
         </section>
 
         <!-- LEAVES LIST -->
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-3">
             @forelse($paginatedLeaves as $leave)
                 @php
@@ -173,6 +174,7 @@
         @if(method_exists($paginatedLeaves, 'hasPages') && $paginatedLeaves->hasPages())
             <div class="pt-2">{{ $paginatedLeaves->links() }}</div>
         @endif
+        </div>
 
         <!-- BOTTOM SHEET ADD LEAVE -->
         <template x-teleport="body">
@@ -219,7 +221,7 @@
                             <button type="button"
                                     @click="leaveTypeSearch = ''; showLeaveTypePicker = true"
                                     :class="leaveTypeError ? 'border-rose-400 dark:border-rose-600 ring-2 ring-rose-500/20' : (leaveTypeId ? 'border-[#009846]/50' : 'border-slate-200 dark:border-zinc-800')"
-                                    class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border flex items-center justify-between gap-2 text-left transition-all">
+                                    class="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border flex items-center justify-between gap-2 text-left transition-all">
                                 <span class="text-xs font-bold leading-snug"
                                       :class="leaveTypeId ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-zinc-500'"
                                       x-text="leaveTypeName || 'Pilih jenis izin / cuti'">Pilih jenis izin / cuti</span>
@@ -232,12 +234,12 @@
                             <div>
                                 <label for="adm-leave-start" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Tanggal Mulai <span class="text-rose-500">*</span></label>
                                 <input id="adm-leave-start" type="date" name="start_date" x-model="startDate" @change="if(endDate < startDate) endDate = startDate" required
-                                       class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
+                                       class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
                             </div>
                             <div>
                                 <label for="adm-leave-end" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Tanggal Selesai <span class="text-rose-500">*</span></label>
                                 <input id="adm-leave-end" type="date" name="end_date" x-model="endDate" :min="startDate" required
-                                       class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
+                                       class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
                             </div>
                         </div>
 
@@ -249,7 +251,7 @@
                         <div>
                             <label for="adm-leave-reason" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Keterangan <span class="font-normal lowercase text-slate-400">(opsional)</span></label>
                             <textarea id="adm-leave-reason" name="reason" rows="2" placeholder="Keterangan atau catatan tambahan..."
-                                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">{{ old('reason') }}</textarea>
+                                      class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">{{ old('reason') }}</textarea>
                         </div>
 
                         <div>

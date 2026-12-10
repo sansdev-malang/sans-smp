@@ -24,6 +24,16 @@
 <x-mobile-layout :title="'Dokumen Pegawai'" :subtitle="$employee->raw_name ?? $employee->name" :backUrl="route('mobile.profile')">
     <div class="p-4 space-y-4"
          x-data="{
+            activeTab: '{{ $activeTab }}',
+            switchTab(tab) {
+                if (this.activeTab === tab) return;
+                this.activeTab = tab;
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', tab);
+                    window.history.replaceState({}, '', url.toString());
+                } catch (e) {}
+            },
             formatBytes(bytes) {
                 if (!bytes) return '';
                 if (bytes < 1024) return bytes + ' B';
@@ -170,53 +180,59 @@
         @endif
 
         <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-200/70 dark:bg-zinc-800/80 text-[11px] font-extrabold">
-            <a href="{{ route('my-documents.index', ['tab' => 'diploma']) }}" class="h-9 rounded-xl flex items-center justify-center {{ $activeTab === 'diploma' ? 'bg-white dark:bg-zinc-900 text-[#009846] shadow-2xs' : 'text-slate-600 dark:text-zinc-300' }}">Ijazah</a>
-            <a href="{{ route('my-documents.index', ['tab' => 'sk']) }}" class="h-9 rounded-xl flex items-center justify-center {{ $activeTab === 'sk' ? 'bg-white dark:bg-zinc-900 text-[#009846] shadow-2xs' : 'text-slate-600 dark:text-zinc-300' }}">SK Unit</a>
-            <a href="{{ route('my-documents.index', ['tab' => 'other']) }}" class="h-9 rounded-xl flex items-center justify-center {{ $activeTab === 'other' ? 'bg-white dark:bg-zinc-900 text-[#009846] shadow-2xs' : 'text-slate-600 dark:text-zinc-300' }}">Lainnya</a>
+            <button type="button" @click="switchTab('diploma')"
+                    :class="activeTab === 'diploma' ? 'bg-white dark:bg-zinc-900 text-[#009846] dark:text-emerald-400 shadow-2xs' : 'text-slate-600 dark:text-zinc-300'"
+                    class="h-9 rounded-xl flex items-center justify-center transition-all">Ijazah</button>
+            <button type="button" @click="switchTab('sk')"
+                    :class="activeTab === 'sk' ? 'bg-white dark:bg-zinc-900 text-[#009846] dark:text-emerald-400 shadow-2xs' : 'text-slate-600 dark:text-zinc-300'"
+                    class="h-9 rounded-xl flex items-center justify-center transition-all">SK Unit</button>
+            <button type="button" @click="switchTab('other')"
+                    :class="activeTab === 'other' ? 'bg-white dark:bg-zinc-900 text-[#009846] dark:text-emerald-400 shadow-2xs' : 'text-slate-600 dark:text-zinc-300'"
+                    class="h-9 rounded-xl flex items-center justify-center transition-all">Lainnya</button>
         </div>
 
-        @if($activeTab === 'diploma')
-            <div class="space-y-2.5">
-                @foreach($diplomaLevels as $lvlCode => $lvlName)
-                    @php $dip = $diplomas->get($lvlCode); @endphp
-                    <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
-                            <p class="font-extrabold text-slate-900 dark:text-white">{{ $lvlName }}</p>
-                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{{ $dip ? ($dip->institution_name ?: 'PDF Tersimpan') . ($dip->graduation_year ? ' (' . $dip->graduation_year . ')' : '') : 'Belum diunggah' }}</p>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            @if($dip)
-                                <a href="{{ route('my-documents.diplomas.download', ['level' => $lvlCode, 'preview' => 1]) }}" target="_blank" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 font-bold">Lihat</a>
-                                <button type="button" @click="openDiploma('{{ $lvlCode }}', '{{ addslashes($lvlName) }}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold">Ganti</button>
-                                <form method="POST" action="{{ route('my-documents.diplomas.destroy', ['level' => $lvlCode]) }}" onsubmit="return confirm('Hapus ijazah {{ $lvlName }}?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 font-bold">Hapus</button>
-                                </form>
-                            @else
-                                <button type="button" @click="openDiploma('{{ $lvlCode }}', '{{ addslashes($lvlName) }}')" class="px-3 py-1.5 rounded-xl bg-[#009846] text-white font-bold active:scale-95 transition">Upload</button>
-                            @endif
-                        </div>
+        <div x-show="activeTab === 'diploma'" @if($activeTab !== 'diploma') style="display: none;" @endif class="space-y-2.5">
+            @foreach($diplomaLevels as $lvlCode => $lvlName)
+                @php $dip = $diplomas->get($lvlCode); @endphp
+                <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-extrabold text-slate-900 dark:text-white">{{ $lvlName }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{{ $dip ? ($dip->institution_name ?: 'PDF Tersimpan') . ($dip->graduation_year ? ' (' . $dip->graduation_year . ')' : '') : 'Belum diunggah' }}</p>
                     </div>
-                @endforeach
-            </div>
-        @elseif($activeTab === 'sk')
-            <div class="space-y-2.5">
-                @forelse($skDocuments as $sk)
-                    <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
-                            <p class="font-extrabold text-slate-900 dark:text-white truncate">{{ $sk->title }}</p>
-                            <p class="text-[10px] text-slate-400">{{ $sk->document_number ? 'No. SK: ' . $sk->document_number : $sk->formatted_size }}</p>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <a href="{{ route('my-documents.download', [$sk->id, 'preview' => 1]) }}" target="_blank" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 font-bold">Lihat</a>
-                            <a href="{{ route('my-documents.download', $sk->id) }}" class="px-3 py-1.5 rounded-xl bg-[#009846] text-white font-bold">Unduh</a>
-                        </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        @if($dip)
+                            <a href="{{ route('my-documents.diplomas.download', ['level' => $lvlCode, 'preview' => 1]) }}" target="_blank" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 font-bold">Lihat</a>
+                            <button type="button" @click="openDiploma('{{ $lvlCode }}', '{{ addslashes($lvlName) }}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold">Ganti</button>
+                            <form method="POST" action="{{ route('my-documents.diplomas.destroy', ['level' => $lvlCode]) }}" onsubmit="return confirm('Hapus ijazah {{ $lvlName }}?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 font-bold">Hapus</button>
+                            </form>
+                        @else
+                            <button type="button" @click="openDiploma('{{ $lvlCode }}', '{{ addslashes($lvlName) }}')" class="px-3 py-1.5 rounded-xl bg-[#009846] text-white font-bold active:scale-95 transition">Upload</button>
+                        @endif
                     </div>
-                @empty
-                    <div class="bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada SK dari HRD.</div>
-                @endforelse
-            </div>
-        @else
+                </div>
+            @endforeach
+        </div>
+
+        <div x-show="activeTab === 'sk'" @if($activeTab !== 'sk') style="display: none;" @endif class="space-y-2.5">
+            @forelse($skDocuments as $sk)
+                <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-extrabold text-slate-900 dark:text-white truncate">{{ $sk->title }}</p>
+                        <p class="text-[10px] text-slate-400">{{ $sk->document_number ? 'No. SK: ' . $sk->document_number : $sk->formatted_size }}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <a href="{{ route('my-documents.download', [$sk->id, 'preview' => 1]) }}" target="_blank" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 font-bold">Lihat</a>
+                        <a href="{{ route('my-documents.download', $sk->id) }}" class="px-3 py-1.5 rounded-xl bg-[#009846] text-white font-bold">Unduh</a>
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada SK dari HRD.</div>
+            @endforelse
+        </div>
+
+        <div x-show="activeTab === 'other'" @if($activeTab !== 'other') style="display: none;" @endif class="space-y-3">
             <button type="button" @click="openOtherCreate()" class="w-full h-11 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-2xs active:scale-[0.99] transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                 <span>Upload Dokumen Lainnya</span>
@@ -241,7 +257,7 @@
                     <div class="bg-white dark:bg-zinc-900 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada dokumen lainnya.</div>
                 @endforelse
             </div>
-        @endif
+        </div>
 
         <!-- DIPLOMA SHEET -->
         <template x-teleport="body">

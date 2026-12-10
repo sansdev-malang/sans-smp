@@ -29,18 +29,24 @@
                         @if($emp)
                             <form method="POST" action="{{ route('my-employee-profile.photo') }}" enctype="multipart/form-data">
                                 @csrf
-                                <label for="mobile-quick-photo-input" class="relative block w-16 h-16 cursor-pointer group" title="Ketuk untuk ganti foto profil">
-                                    <span class="w-16 h-16 rounded-2xl bg-white dark:bg-zinc-900 border-4 border-white dark:border-zinc-900 shadow-md overflow-hidden flex items-center justify-center font-extrabold text-lg text-[#009846]">
-                                        @if($empPhotoUrl)
-                                            <img src="{{ $empPhotoUrl }}" alt="{{ $displayName }}" class="w-full h-full object-cover">
-                                        @else
+                                <div class="relative w-16 h-16">
+                                    @if($empPhotoUrl)
+                                        <span class="w-16 h-16 rounded-2xl bg-white dark:bg-zinc-900 border-4 border-white dark:border-zinc-900 shadow-md overflow-hidden flex items-center justify-center font-extrabold text-lg text-[#009846]">
+                                            <img src="{{ $empPhotoUrl }}" alt="{{ $displayName }}"
+                                                 data-photo-popup data-photo-name="{{ $displayName }}" data-photo-meta="{{ $positionLabel }}"
+                                                 onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
+                                                 class="w-full h-full object-cover cursor-pointer">
+                                            <label for="mobile-quick-photo-input" class="hidden w-full h-full flex items-center justify-center cursor-pointer">{{ $initials }}</label>
+                                        </span>
+                                    @else
+                                        <label for="mobile-quick-photo-input" class="w-16 h-16 rounded-2xl bg-white dark:bg-zinc-900 border-4 border-white dark:border-zinc-900 shadow-md overflow-hidden flex items-center justify-center font-extrabold text-lg text-[#009846] cursor-pointer" title="Ketuk untuk unggah foto profil">
                                             {{ $initials }}
-                                        @endif
-                                    </span>
-                                    <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#009846] text-white border-2 border-white dark:border-zinc-900 shadow-sm flex items-center justify-center group-active:scale-90 transition-transform">
+                                        </label>
+                                    @endif
+                                    <label for="mobile-quick-photo-input" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#009846] text-white border-2 border-white dark:border-zinc-900 shadow-sm flex items-center justify-center cursor-pointer active:scale-90 transition-transform" title="Ganti foto profil">
                                         <i data-lucide="camera" class="w-3 h-3"></i>
-                                    </span>
-                                </label>
+                                    </label>
+                                </div>
                                 <input id="mobile-quick-photo-input" type="file" name="photo" accept="image/*" class="hidden"
                                        onchange="if (this.files.length) { window.showMobileSavingOverlay?.('Mengunggah foto profil...'); this.form.submit(); }">
                             </form>

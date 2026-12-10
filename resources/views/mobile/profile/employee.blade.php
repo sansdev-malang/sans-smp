@@ -45,7 +45,10 @@
                 <div class="flex items-center gap-4">
                     <div class="relative shrink-0">
                         <template x-if="photoPreview">
-                            <img :src="photoPreview" alt="Foto Profil" class="h-16 w-16 rounded-2xl object-cover ring-2 ring-emerald-500/20 bg-slate-100 dark:bg-zinc-800">
+                            <img :src="photoPreview" alt="Foto Profil"
+                                 data-photo-popup data-photo-name="{{ $employee->raw_name ?? $employee->name }}" data-photo-meta="{{ $employee->position ?? 'Foto Profil' }}"
+                                 @click="window.openSaansPhotoPopup?.(photoPreview, @js($employee->raw_name ?? $employee->name), @js($employee->position ?? 'Foto Profil'))"
+                                 class="h-16 w-16 rounded-2xl object-cover ring-2 ring-emerald-500/20 bg-slate-100 dark:bg-zinc-800 cursor-pointer">
                         </template>
                         <template x-if="!photoPreview">
                             <div class="h-16 w-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-black text-lg flex items-center justify-center ring-2 ring-emerald-500/20">

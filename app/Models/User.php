@@ -47,6 +47,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Only Super Admin and Unit Admin may update account email credentials.
+     */
+    public function canEditAccountEmail(): bool
+    {
+        return in_array($this->role, ['super_admin', 'superadmin', 'admin_sd', 'admin_paud', 'admin_smp', 'admin'], true);
+    }
+
+    /**
      * Check if user is executive leadership (Kepala Sekolah or Waka).
      */
     public function isExecutive(): bool

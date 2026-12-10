@@ -11,16 +11,27 @@
             default => ['bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300', 'Belum'],
         };
     @endphp
-    <div class="bg-white dark:bg-zinc-900 border {{ $status === 'called' ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200/80 dark:border-zinc-800' }} rounded-3xl p-4 shadow-2xs space-y-3">
+    <div class="bg-white dark:bg-zinc-900 border {{ $status === 'called' ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200/80 dark:border-zinc-800' }} rounded-3xl p-4 shadow-sm space-y-3">
         <div class="flex items-start justify-between gap-2.5">
-            <div class="min-w-0">
-                <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">{{ $st->full_name }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
-                    NIS {{ $st->nis ?? '-' }}
-                    @if($pickup && $pickup->picker_name)
-                        &bull; Penjemput: <strong class="text-slate-700 dark:text-zinc-200">{{ $pickup->picker_name }}</strong>
-                    @endif
-                </p>
+            <div class="flex items-center gap-2.5 min-w-0">
+                @if(!empty($st->student_photo_url))
+                    <img src="{{ $st->student_photo_url }}" alt="Foto {{ $st->full_name }}"
+                         data-photo-popup data-photo-name="{{ $st->full_name }}" data-photo-meta="NIS {{ $st->nis ?? '-' }}"
+                         class="w-10 h-10 rounded-2xl object-cover shrink-0 cursor-pointer">
+                @else
+                    <div class="w-10 h-10 rounded-2xl {{ ($st->gender ?? 'L') === 'P' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300' : 'bg-[#009846]/10 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400' }} font-extrabold text-xs flex items-center justify-center shrink-0">
+                        {{ $st->avatar_initials ?? strtoupper(substr($st->full_name, 0, 2)) }}
+                    </div>
+                @endif
+                <div class="min-w-0">
+                    <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">{{ $st->full_name }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
+                        NIS {{ $st->nis ?? '-' }}
+                        @if($pickup && $pickup->picker_name)
+                            &bull; Penjemput: <strong class="text-slate-700 dark:text-zinc-200">{{ $pickup->picker_name }}</strong>
+                        @endif
+                    </p>
+                </div>
             </div>
             <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 {{ $badge[0] }}">
                 {{ $badge[1] }}

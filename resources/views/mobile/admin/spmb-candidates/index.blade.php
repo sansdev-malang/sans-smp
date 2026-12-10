@@ -3,14 +3,14 @@
     $enrollClassrooms = $masterClassrooms ?? \App\Models\Classroom::where('is_active', true)->orderBy('class_level_id')->orderBy('name')->get();
 @endphp
 <x-mobile-layout :title="'Pendaftar SPMB'" :subtitle="($stats['total'] ?? $candidates->total()) . ' calon siswa'">
-    <div class="p-4 space-y-4" x-data="{ enrollModal: false, enrollCandId: '', enrollName: '' }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{ enrollModal: false, enrollCandId: '', enrollName: '' }">
 
         <!-- HERO + SYNC -->
         <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 space-y-3">
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Sinkronisasi SPMB SMP</span>
-                    <p class="text-2xl font-extrabold mt-0.5">{{ $candidates->total() }} Pendaftar</p>
+                    <p data-ajax-sync="hero-count" class="text-2xl font-extrabold mt-0.5">{{ $candidates->total() }} Pendaftar</p>
                 </div>
                 <button type="button" onclick="syncMobileSpmb()" class="h-10 px-3.5 rounded-2xl bg-white text-[#009846] text-xs font-extrabold flex items-center gap-1.5">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sinkron
@@ -24,13 +24,17 @@
         </section>
 
         <!-- SEARCH -->
-        <form method="GET" action="{{ route('spmb.candidates.index') }}" class="flex gap-2">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama pendaftar / no. reg..."
-                   class="flex-1 h-11 px-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
-            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] text-white text-xs font-bold shrink-0">Cari</button>
+        <form method="GET" action="{{ route('spmb.candidates.index') }}" class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama pendaftar / no. reg..."
+                       class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+            </div>
+            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
         </form>
 
         <!-- LIST -->
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-3">
             @forelse($candidates as $cand)
                 @php $isEnrolled = !empty($cand->student_id); @endphp
@@ -67,6 +71,7 @@
         @if($candidates->hasPages())
             <div class="pt-2">{{ $candidates->links() }}</div>
         @endif
+        </div>
 
         <!-- ENROLL MODAL -->
         <div x-show="enrollModal" x-cloak class="fixed inset-0 z-[80] flex items-end justify-center">

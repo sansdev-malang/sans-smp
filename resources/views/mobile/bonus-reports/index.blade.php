@@ -1,28 +1,47 @@
 <x-mobile-layout title="Uang Kehadiran" subtitle="Rekap Cut-off Payroll Unit SMP" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{ detailReport: null }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{ detailReport: null }">
 
-        {{-- Filter & Export --}}
-        <form method="GET" action="{{ route('bonus-reports.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-xs">
-            <div class="flex gap-2">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NIP..."
-                    class="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#009846] text-white text-xs font-semibold">Cari</button>
+        @php
+            \Carbon\Carbon::setLocale('id');
+            $mCurStr = request('month', $month);
+            $mCurDate = \Carbon\Carbon::parse($mCurStr . '-01');
+            $mPrevStr = $mCurDate->copy()->subMonthNoOverflow()->format('Y-m');
+            $mNextStr = $mCurDate->copy()->addMonthNoOverflow()->format('Y-m');
+            $bonusQuery = array_filter(['search' => request('search'), 'position' => request('position')], fn ($v) => $v !== null && $v !== '');
+        @endphp
+
+        {{-- Period Stepper --}}
+        <div data-ajax-sync="stepper">
+            @include('mobile.partials.period-stepper', [
+                'label' => $mCurDate->translatedFormat('F Y'),
+                'subtitle' => 'Siklus ' . \Carbon\Carbon::parse($startDateReq)->translatedFormat('d M') . ' – ' . \Carbon\Carbon::parse($endDateReq)->translatedFormat('d M Y'),
+                'prevUrl' => route('bonus-reports.index', array_merge($bonusQuery, ['month' => $mPrevStr])),
+                'nextUrl' => route('bonus-reports.index', array_merge($bonusQuery, ['month' => $mNextStr])),
+            ])
+        </div>
+
+        {{-- Filter Search & Jabatan --}}
+        <form method="GET" action="{{ route('bonus-reports.index') }}" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-3.5 space-y-2.5 shadow-2xs">
+            <div data-ajax-sync="month-hidden" class="hidden"><input type="hidden" name="month" value="{{ $mCurStr }}"></div>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NIY..."
+                        class="w-full h-11 pl-10 pr-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+                </div>
+                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <input type="month" name="month" value="{{ request('month', $month) }}" onchange="this.form.submit()"
-                    class="h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                <select name="position" onchange="this.form.submit()"
-                    class="h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                    <option value="">Semua Jabatan</option>
-                    @foreach($positions as $pos)
-                        <option value="{{ $pos }}" {{ request('position') == $pos ? 'selected' : '' }}>{{ $pos }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <select name="position" onchange="this.form.submit()"
+                class="w-full h-10 px-3 text-xs font-bold rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-800 dark:text-slate-100">
+                <option value="">Semua Jabatan</option>
+                @foreach($positions as $pos)
+                    <option value="{{ $pos }}" {{ request('position') == $pos ? 'selected' : '' }}>{{ $pos }}</option>
+                @endforeach
+            </select>
         </form>
 
         {{-- Summary Banner --}}
-        <div class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-2xl p-4 text-white shadow-sm space-y-2">
+        <div data-ajax-sync="hero" class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-3xl p-4 text-white shadow-sm space-y-2">
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <p class="text-[11px] uppercase tracking-wider text-emerald-100 font-semibold">Total Uang Kehadiran</p>
@@ -41,6 +60,7 @@
         </div>
 
         {{-- Employee List --}}
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2">
             @forelse($paginatedReports as $report)
                 @php
@@ -71,6 +91,7 @@
         @if($paginatedReports->hasPages())
             <div class="pt-1">{{ $paginatedReports->links() }}</div>
         @endif
+        </div>
 
         {{-- Detail Bottom Sheet --}}
         <div x-show="detailReport" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-end justify-center">

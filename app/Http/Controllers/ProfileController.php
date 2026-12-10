@@ -41,13 +41,23 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        abort_unless($user && $user->canEditAccountEmail(), 403, 'Hanya Super Admin atau Admin Unit yang dapat mengubah informasi akun.');
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $validated = $request->validated();
+        $payload = ['email' => $validated['email']];
+
+        if (! $user->employee_id && array_key_exists('name', $validated)) {
+            $payload['name'] = $validated['name'];
         }
 
-        $request->user()->save();
+        $user->fill($payload);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

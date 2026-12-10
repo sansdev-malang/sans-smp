@@ -1,5 +1,5 @@
 <x-mobile-layout title="Tahun Ajaran & Semester" subtitle="Periode Akademik & Evaluasi" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{
+    <div class="p-4 space-y-4" x-data="{
         tab: 'years',
         showYearModal: false,
         showSemModal: false,

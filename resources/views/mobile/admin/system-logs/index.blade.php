@@ -3,7 +3,7 @@
         $errorCount = $levelStats['error'] + $levelStats['critical'] + $levelStats['emergency'] + $levelStats['alert'];
         $infoCount = $levelStats['info'] + $levelStats['debug'] + $levelStats['notice'];
     @endphp
-    <div class="space-y-3.5">
+    <div class="p-4 space-y-4" data-ajax-scope>
 
         {{-- Summary & Actions --}}
         <div class="grid grid-cols-3 gap-2 text-center">
@@ -42,7 +42,7 @@
         <form method="GET" action="{{ route('system-logs.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-xs">
             <input type="hidden" name="level" value="{{ $filterLevel }}">
             @if(count($files) > 1)
-                <select name="file" onchange="this.form.submit()" class="w-full h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <select name="file" onchange="this.form.submit()" class="w-full h-10 px-3 text-xs font-bold rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950">
                     @foreach($files as $f)
                         <option value="{{ $f['name'] }}" {{ $selectedFileName === $f['name'] ? 'selected' : '' }}>{{ $f['name'] }} ({{ $f['size'] }})</option>
                     @endforeach
@@ -50,15 +50,18 @@
             @else
                 <input type="hidden" name="file" value="{{ $selectedFileName }}">
             @endif
-            <div class="flex gap-2">
-                <input type="text" name="search" value="{{ $searchKeyword }}" placeholder="Cari pesan error / stack trace..."
-                    class="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#009846] text-white text-xs font-semibold">Cari</button>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="search" name="search" value="{{ $searchKeyword }}" placeholder="Cari pesan error / stack trace..."
+                        class="w-full h-11 pl-10 pr-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+                </div>
+                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
             </div>
         </form>
 
         {{-- Level Filter Chips --}}
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div data-ajax-links data-ajax-sync="chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             @foreach([
                 'all' => 'Semua',
                 'error_critical' => 'Error',
@@ -74,6 +77,7 @@
         </div>
 
         {{-- Log Entries --}}
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2.5">
             @forelse($paginatedEntries as $entry)
                 @php
@@ -106,5 +110,6 @@
         @if($paginatedEntries->hasPages())
             <div class="pt-1">{{ $paginatedEntries->appends(request()->query())->links() }}</div>
         @endif
+        </div>
     </div>
 </x-mobile-layout>

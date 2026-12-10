@@ -1,5 +1,5 @@
 <x-mobile-layout title="Mesin ZKTeco" subtitle="Perangkat Sidik Jari & Wajah" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{
+    <div class="p-4 space-y-4" x-data="{
         showAddModal: false,
         showEditModal: false,
         editForm: { id: '', name: '', ip_address: '', port: '4370', model_name: 'ZKTeco K40', location: '' },

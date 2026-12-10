@@ -2,10 +2,10 @@
     @php
         $unitAvg = $unitAveragePercentage ?? ($summary['unit_average_percentage'] ?? ($reports->isNotEmpty() ? round($reports->avg('percentage'), 1) : 0));
     @endphp
-    <div class="space-y-3.5" x-data="{ zone: 'all', selectedReport: null }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{ zone: 'all', selectedReport: null }">
 
         {{-- Hero Avg & Sync --}}
-        <div class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-2xl p-4 text-white shadow-sm space-y-2.5">
+        <div data-ajax-sync="hero" class="bg-gradient-to-br from-[#009846] to-[#007a38] rounded-3xl p-4 text-white shadow-sm space-y-2.5">
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <p class="text-[11px] text-emerald-100 uppercase tracking-wider font-semibold">Rata-rata Kehadiran Unit</p>
@@ -34,25 +34,35 @@
             </div>
         </div>
 
-        {{-- Filters --}}
-        <form method="GET" action="{{ route('attendance-percentage-reports.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-xs">
-            <div class="flex gap-2">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NIP pegawai..."
-                    class="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#009846] text-white text-xs font-semibold">Cari</button>
+        @php
+            \Carbon\Carbon::setLocale('id');
+            $pctDate = \Carbon\Carbon::parse($month . '-01');
+            $pctQuery = array_filter(['search' => request('search')], fn ($v) => $v !== null && $v !== '');
+        @endphp
+
+        {{-- Period Stepper --}}
+        <div data-ajax-sync="stepper">
+            @include('mobile.partials.period-stepper', [
+                'label' => $pctDate->translatedFormat('F Y'),
+                'subtitle' => 'Periode Evaluasi ' . $month,
+                'prevUrl' => route('attendance-percentage-reports.index', array_merge($pctQuery, ['month' => $prevMonth])),
+                'nextUrl' => route('attendance-percentage-reports.index', array_merge($pctQuery, ['month' => $nextMonth])),
+            ])
+        </div>
+
+        {{-- Search --}}
+        <form method="GET" action="{{ route('attendance-percentage-reports.index') }}" class="flex items-center gap-2">
+            <div data-ajax-sync="month-hidden" class="hidden"><input type="hidden" name="month" value="{{ $month }}"></div>
+            <div class="relative flex-1 min-w-0">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NIY pegawai..."
+                    class="w-full h-11 pl-10 pr-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-                    class="h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                <div class="flex gap-1.5">
-                    <a href="{{ route('attendance-percentage-reports.index', ['month' => $prevMonth]) }}" class="flex-1 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center">Prev</a>
-                    <a href="{{ route('attendance-percentage-reports.index', ['month' => $nextMonth]) }}" class="flex-1 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center">Next</a>
-                </div>
-            </div>
+            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
         </form>
 
         {{-- Zone Filter Chips --}}
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div data-ajax-sync="zone-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button type="button" @click="zone = 'all'"
                 :class="zone === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'"
                 class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 cursor-pointer">
@@ -76,6 +86,7 @@
         </div>
 
         {{-- Employee Attendance Cards --}}
+        <div data-ajax-results class="space-y-2">
         <div class="space-y-2">
             @forelse($reports as $rep)
                 @php $pct = $rep['percentage']; @endphp
@@ -105,6 +116,7 @@
                     Tidak ada data pegawai pada kriteria ini.
                 </div>
             @endforelse
+        </div>
         </div>
 
         {{-- Detail Bottom Sheet --}}

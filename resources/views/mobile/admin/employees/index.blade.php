@@ -12,7 +12,7 @@
 @endphp
 
 <x-mobile-layout :title="'Data Pegawai'" :subtitle="$totalPegawai . ' pegawai aktif'">
-    <div class="p-4 space-y-4" x-data="{
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{
         detailEmp: null,
         previewPhoto: null,
         openDetail(emp) {
@@ -34,10 +34,13 @@
 
         <!-- SEARCH & FILTER -->
         <form method="GET" action="{{ route('employees.index') }}" class="space-y-2">
-            <div class="flex gap-2">
-                <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIY, email..."
-                       class="flex-1 h-11 px-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
-                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] text-white text-xs font-bold shrink-0">Cari</button>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIY, email..."
+                           class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+                </div>
+                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <select name="type" onchange="this.form.submit()" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
@@ -56,6 +59,7 @@
         </form>
 
         <!-- LIST -->
+        <div data-ajax-results class="space-y-2.5">
         <div class="space-y-2.5">
             @forelse($employees as $emp)
                 @php
@@ -134,6 +138,7 @@
         @if($employees->hasPages())
             <div class="pt-2">{{ $employees->links() }}</div>
         @endif
+        </div>
 
         <!-- BOTTOM SHEET DETAIL PEGAWAI -->
         <template x-teleport="body">

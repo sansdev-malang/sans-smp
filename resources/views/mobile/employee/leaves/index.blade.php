@@ -234,12 +234,12 @@
                             <div>
                                 <label for="mob-leave-start" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Tanggal Mulai <span class="text-rose-500">*</span></label>
                                 <input id="mob-leave-start" type="date" name="start_date" x-model="startDate" @change="if(endDate < startDate) endDate = startDate" required
-                                       class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
+                                       class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
                             </div>
                             <div>
                                 <label for="mob-leave-end" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Tanggal Selesai <span class="text-rose-500">*</span></label>
                                 <input id="mob-leave-end" type="date" name="end_date" x-model="endDate" :min="startDate" required
-                                       class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
+                                       class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-[#009846]">
                             </div>
                         </div>
 

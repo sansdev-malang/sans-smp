@@ -3,7 +3,7 @@
 @endphp
 
 <x-mobile-layout :title="'Kelola Jadwal Piket'" :subtitle="$selectedYear?->name ?? 'Admin Piket'">
-    <div class="p-4 space-y-4" x-data="{ showAssign: false, showAreaModal: false }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{ showAssign: false, showAreaModal: false }">
 
         <!-- ACTIONS -->
         <div class="grid grid-cols-2 gap-2">
@@ -27,6 +27,7 @@
         @endif
 
         <!-- PENDING SWAPS FOR ADMIN -->
+        <div data-ajax-results class="space-y-4">
         @if($swaps->where('status', 'approved_target')->isNotEmpty())
             <section class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-3xl p-4 space-y-2.5">
                 <h3 class="text-xs font-extrabold text-amber-800 dark:text-amber-300 uppercase">Persetujuan Tukar Piket</h3>
@@ -78,6 +79,7 @@
                     </div>
                 </section>
             @endforeach
+        </div>
         </div>
 
         <!-- ASSIGN MODAL -->

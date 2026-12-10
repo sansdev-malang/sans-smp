@@ -1,5 +1,5 @@
 <x-mobile-layout title="Manajemen Pengguna" subtitle="Akun Sistem & Hak Akses" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{
         showAddModal: false,
         showEditModal: false,
         editUser: { id: '', name: '', email: '', role: 'employee', employee_id: '' },
@@ -23,12 +23,15 @@
 
         {{-- Filters --}}
         <form method="GET" action="{{ route('users.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-xs">
-            <div class="flex gap-2">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email..."
-                    class="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                <button type="submit" class="h-9 px-3.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Cari</button>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email..."
+                        class="w-full h-11 pl-10 pr-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+                </div>
+                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
             </div>
-            <select name="role" onchange="this.form.submit()" class="w-full h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <select name="role" onchange="this.form.submit()" class="w-full h-10 px-3 text-xs font-bold rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950">
                 <option value="">Semua Role</option>
                 <option value="super_admin" {{ request('role') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                 <option value="admin_smp" {{ request('role') === 'admin_smp' ? 'selected' : '' }}>Admin SMP</option>
@@ -41,6 +44,7 @@
         </form>
 
         {{-- Users List --}}
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2.5">
             @forelse($users as $user)
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2">
@@ -88,6 +92,7 @@
         @if(method_exists($users, 'hasPages') && $users->hasPages())
             <div class="pt-1">{{ $users->links() }}</div>
         @endif
+        </div>
 
         {{-- Add Modal --}}
         <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-end justify-center">

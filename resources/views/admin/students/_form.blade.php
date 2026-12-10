@@ -8,6 +8,7 @@
     $docs = old('documents', $student->documents ?? []);
     $checklist = old('checklist_documents', $student->checklist_documents ?? []);
     $isInitialPdbk = strtoupper(trim((string) old('student_type', $student->student_type ?? 'Reguler'))) === 'PDBK';
+    $isMobileUi = function_exists('is_mobile_ui') && is_mobile_ui();
 @endphp
 
 <div x-data="{
@@ -23,7 +24,9 @@
     selectedClassroom: '{{ old('classroom_id', $student->classroom_id ?? '') }}',
     studentType: '{{ $isInitialPdbk ? 'PDBK' : 'Reguler' }}',
     hasGuardian: {{ old('guardian_name', $student->guardian_name) ? 'true' : 'false' }},
+    origPhotoPreview: '{{ $student->student_photo_url ?? '' }}',
     photoPreview: '{{ $student->student_photo_url ?? '' }}',
+    photoFileName: '',
     classrooms: {{ json_encode($classrooms->map(fn($c) => [
         'id' => $c->id,
         'name' => $c->name,
@@ -213,7 +216,7 @@
 }" x-init="$nextTick(() => { checkTabScroll(); setTimeout(() => checkTabScroll(), 100); setTimeout(() => checkTabScroll(), 400); }); window.addEventListener('resize', () => checkTabScroll())" class="space-y-6">
 
     <!-- HORIZONTAL STEPPER / TAB NAVIGATION -->
-    <div class="sticky top-0 z-30 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md pt-2.5 pb-1 border-b border-slate-200 dark:border-slate-800 -mx-3.5 sm:-mx-5 lg:-mx-6 px-3.5 sm:px-5 lg:px-6 shadow-xs tab-scroll-container group relative">
+    <div class="sticky {{ $isMobileUi ? 'top-14 bg-[#f3f6f4]/95 dark:bg-[#09090b]/95 -mx-4 px-4' : 'top-0 bg-slate-50/95 dark:bg-slate-950/95 -mx-3.5 sm:-mx-5 lg:-mx-6 px-3.5 sm:px-5 lg:px-6' }} z-30 backdrop-blur-md pt-2.5 pb-1.5 border-b border-slate-200 dark:border-slate-800 shadow-sm tab-scroll-container group relative">
         <!-- Left Arrow Indicator -->
         <button type="button" 
             x-show="canScrollLeft"
@@ -239,7 +242,7 @@
             class="flex items-center gap-1.5 custom-horizontal-scroll pb-1 scroll-smooth overflow-x-auto">
             <button type="button" data-tab="identitas" @click="activeTab = 'identitas'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'identitas' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -249,7 +252,7 @@
 
             <button type="button" data-tab="domisili" @click="activeTab = 'domisili'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'domisili' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -259,7 +262,7 @@
 
             <button type="button" data-tab="keluarga" @click="activeTab = 'keluarga'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'keluarga' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -269,7 +272,7 @@
 
             <button type="button" data-tab="kesehatan" @click="activeTab = 'kesehatan'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'kesehatan' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -279,7 +282,7 @@
 
             <button type="button" data-tab="psikologi" @click="activeTab = 'psikologi'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'psikologi' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -289,7 +292,7 @@
 
             <button type="button" data-tab="dokumen" @click="activeTab = 'dokumen'; $el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })"
                 :class="activeTab === 'dokumen' 
-                    ? 'bg-indigo-600 text-white shadow-xs font-semibold' 
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold' 
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all border border-slate-200/80 dark:border-slate-800/80 cursor-pointer">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
@@ -307,7 +310,7 @@
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
         x-transition:leave-end="opacity-0 translate-y-3 scale-95"
-        class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md text-xs font-semibold"
+        class="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-6 z-[70] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md text-xs font-semibold"
         :class="toastType === 'success' ? 'bg-emerald-600/95 text-white shadow-emerald-500/20' : 'bg-rose-600/95 text-white shadow-rose-500/20'">
         <template x-if="toastType === 'success'">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-200 shrink-0"></i>
@@ -359,7 +362,7 @@
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'identitas'" x-cloak class="space-y-6">
         <!-- 1.1 Penempatan Akademik & Rombel -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="school" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -452,7 +455,7 @@
         </div>
 
         <!-- 1.2 Biodata Pokok Siswa & Upload Foto Profil -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="user-check" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -462,25 +465,49 @@
             </div>
 
             <!-- Foto Profil Siswa -->
-            <div class="mb-5 p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center gap-4 text-xs">
-                <div class="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-indigo-200 dark:border-indigo-900 shrink-0 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
+            <div class="mb-5 p-4 rounded-2xl bg-slate-50/80 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row items-center gap-4 text-xs">
+                <div :class="photoPreview ? 'border-emerald-500/40 ring-2 ring-emerald-500/10 bg-white dark:bg-zinc-950' : 'border-dashed border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950'"
+                     class="relative w-24 h-28 rounded-2xl overflow-hidden border-2 shrink-0 flex items-center justify-center shadow-2xs transition">
                     <template x-if="photoPreview">
-                        <img :src="photoPreview" alt="Foto Siswa" class="w-full h-full object-cover">
+                        <img :src="photoPreview" alt="Foto Siswa" data-photo-popup :data-photo-name="@js($student->full_name ?: 'Foto Siswa')" class="w-full h-full object-cover cursor-pointer">
                     </template>
                     <template x-if="!photoPreview">
-                        <div class="text-slate-400 flex flex-col items-center">
-                            <i data-lucide="camera" class="w-6 h-6 mb-1"></i>
-                            <span class="text-[9px]">Belum Ada</span>
+                        <div class="text-slate-400 dark:text-zinc-500 flex flex-col items-center gap-1 px-2 text-center">
+                            <i data-lucide="camera" class="w-6 h-6"></i>
+                            <span class="text-[10px] font-semibold leading-tight">Belum Ada</span>
                         </div>
                     </template>
                 </div>
 
-                <div class="space-y-1.5 min-w-0 text-center sm:text-left">
-                    <label class="block font-semibold text-slate-800 dark:text-slate-200 text-xs">Foto Resmi Peserta Didik (3x4)</label>
-                    <p class="text-[11px] text-slate-400">Format: JPG, PNG, atau WebP. Gambar otomatis dikompresi agar menghemat kuota storage.</p>
-                    <input type="file" name="student_photo" accept="image/*"
-                        @change="const file = $event.target.files[0]; if (file) { photoPreview = URL.createObjectURL(file); }"
-                        class="text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                <div class="flex-1 w-full min-w-0 space-y-2 text-center sm:text-left">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
+                            <label for="student-photo-input" class="font-extrabold text-slate-800 dark:text-slate-100 text-xs cursor-pointer">Foto Resmi Peserta Didik</label>
+                            <span class="px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-zinc-800 text-[10px] font-bold text-slate-600 dark:text-zinc-300">3×4</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 leading-relaxed">Format JPG, PNG, atau WebP. Gambar otomatis dikompresi saat disimpan.</p>
+                    </div>
+
+                    <input x-ref="studentPhotoInput" id="student-photo-input" type="file" name="student_photo" accept="image/*"
+                           @change="const file = $event.target.files[0]; if (file) { photoFileName = file.name; photoPreview = URL.createObjectURL(file); }"
+                           class="sr-only">
+
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-0.5">
+                        <label for="student-photo-input"
+                               class="inline-flex w-full sm:w-auto h-10 px-4 rounded-2xl bg-[#009846]/10 hover:bg-[#009846]/15 border border-[#009846]/30 text-[#009846] dark:text-emerald-400 text-xs font-extrabold items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span x-text="photoPreview ? 'Ganti Foto Siswa' : 'Pilih Foto Siswa'"></span>
+                        </label>
+
+                        <template x-if="photoFileName">
+                            <div class="inline-flex items-center justify-between sm:justify-start gap-2 px-3 h-9 rounded-xl bg-white dark:bg-zinc-950 border border-emerald-200 dark:border-emerald-900/60 text-[11px] font-semibold text-slate-700 dark:text-zinc-200 max-w-full">
+                                <span class="truncate" x-text="photoFileName"></span>
+                                <button type="button" @click="$refs.studentPhotoInput.value = ''; photoFileName = ''; photoPreview = origPhotoPreview;"
+                                        class="w-5 h-5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 hover:text-rose-600 flex items-center justify-center shrink-0 text-xs font-bold"
+                                        title="Batalkan pilihan">&times;</button>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
@@ -591,7 +618,7 @@
 
         <!-- Tombol Lanjut Tab 1 -->
         <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" @click="saveAndNext('domisili')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+            <button type="button" @click="saveAndNext('domisili')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan & Lanjut ke Domisili'"></span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -602,7 +629,7 @@
     <!-- TAB 2: DOMISILI & LINGKUNGAN                                              -->
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'domisili'" x-cloak class="space-y-6">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="map-pin" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -697,7 +724,7 @@
             <button type="button" @click="activeTab = 'identitas'" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer">
                 &larr; Kembali
             </button>
-            <button type="button" @click="saveAndNext('keluarga')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+            <button type="button" @click="saveAndNext('keluarga')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan & Lanjut ke Orang Tua'"></span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -709,7 +736,7 @@
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'keluarga'" x-cloak class="space-y-6">
         <!-- 3.1 Data Ayah Kandung -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="user" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -770,7 +797,7 @@
         </div>
 
         <!-- 3.2 Data Ibu Kandung -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="user" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -831,7 +858,7 @@
         </div>
 
         <!-- 3.3 Data Wali & Kontak Darurat -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="shield-check" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
@@ -892,7 +919,7 @@
             <button type="button" @click="activeTab = 'domisili'" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer">
                 &larr; Kembali
             </button>
-            <button type="button" @click="saveAndNext('kesehatan')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+            <button type="button" @click="saveAndNext('kesehatan')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan & Lanjut ke Fisik & Medis'"></span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -903,7 +930,7 @@
     <!-- TAB 4: FISIK & MEDIS                                                      -->
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'kesehatan'" x-cloak class="space-y-6">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="heart-pulse" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -957,7 +984,7 @@
             <button type="button" @click="activeTab = 'keluarga'" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer">
                 &larr; Kembali
             </button>
-            <button type="button" @click="saveAndNext('psikologi')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+            <button type="button" @click="saveAndNext('psikologi')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan & Lanjut ke Minat & Karakter'"></span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -968,7 +995,7 @@
     <!-- TAB 5: MINAT & KARAKTER                                                   -->
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'psikologi'" x-cloak class="space-y-6">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -1016,7 +1043,7 @@
             <button type="button" @click="activeTab = 'kesehatan'" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer">
                 &larr; Kembali
             </button>
-            <button type="button" @click="saveAndNext('dokumen')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+            <button type="button" @click="saveAndNext('dokumen')" :disabled="isSaving" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan & Lanjut ke Berkas'"></span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -1028,7 +1055,7 @@
     <!-- ========================================================================= -->
     <div x-show="activeTab === 'dokumen'" x-cloak class="space-y-6">
         <!-- 6.1 Asal Sekolah SD/MI -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="graduation-cap" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>
@@ -1067,7 +1094,7 @@
         </div>
 
         <!-- 6.2 Checklist Berkas Fisik & Unggah Berkas Digital -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800 mb-5">
                 <i data-lucide="file-check-2" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                 <div>

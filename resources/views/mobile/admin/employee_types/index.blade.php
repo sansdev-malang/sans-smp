@@ -1,5 +1,5 @@
 <x-mobile-layout title="Tipe Pegawai" subtitle="Klasifikasi Peran SDM" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{
+    <div class="p-4 space-y-4" x-data="{
         showModal: false,
         editMode: false,
         actionUrl: '{{ route('employee-types.store') }}',

@@ -3,7 +3,7 @@
 @endphp
 
 <x-mobile-layout :title="'Jadwal Piket'" :subtitle="$selectedYear?->name ?? 'Tahun Ajaran Aktif'">
-    <div class="p-4 space-y-4" x-data="{ showSwapModal: false }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{ showSwapModal: false }">
 
         <!-- MY PICKET TODAY -->
         @if($myPicketToday)
@@ -30,10 +30,12 @@
                     Tukar Hari
                 </button>
             @endif
-            <a href="{{ route('picket-schedules.download', ['academic_year_id' => $selectedYear?->id]) }}" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1 shrink-0">
+            <a data-ajax-sync="pdf-btn" href="{{ route('picket-schedules.download', ['academic_year_id' => $selectedYear?->id]) }}" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1 shrink-0">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i> PDF
             </a>
         </div>
+
+        <div data-ajax-results class="space-y-4">
 
         <!-- INCOMING SWAPS FOR ME -->
         @if(collect($pendingSwapsForMe)->isNotEmpty())
@@ -81,6 +83,7 @@
                     Belum ada area piket terjadwal.
                 </div>
             @endforelse
+        </div>
         </div>
 
         <!-- SWAP MODAL SHEET -->

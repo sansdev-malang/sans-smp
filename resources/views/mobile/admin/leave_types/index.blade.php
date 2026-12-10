@@ -1,5 +1,5 @@
 <x-mobile-layout title="Tipe Izin Pegawai" subtitle="Referensi Terpusat HRD Yayasan" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5">
+    <div class="p-4 space-y-4">
         <div class="bg-blue-50 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs">
             <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"></i>
             <p class="text-slate-600 dark:text-slate-300 leading-relaxed">

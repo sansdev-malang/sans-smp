@@ -64,6 +64,7 @@
                 overscroll-behavior-y: contain;
             }
             input, select, textarea { font-size: 16px !important; }
+            input::placeholder, textarea::placeholder { font-size: 0.75rem !important; font-weight: 500; }
             @media (min-width: 768px) {
                 input, select, textarea { font-size: 14px !important; }
             }
@@ -103,7 +104,7 @@
         $myNotifsCount = isset($myNotifications) ? count($myNotifications) : 0;
         $totalNotifs = $dbNotifs->count() + $pendingLvsCount + $myNotifsCount;
     @endphp
-    <body class="min-h-full bg-[#f3f6f4] dark:bg-[#09090b] text-slate-900 dark:text-slate-50 antialiased selection:bg-[#009846]/20"
+    <body data-mobile-ui="1" class="min-h-full bg-[#f3f6f4] dark:bg-[#09090b] text-slate-900 dark:text-slate-50 antialiased selection:bg-[#009846]/20"
           x-data="{ showNotifSheet: false }">
 
         @if(session()->has('impersonator_id'))
@@ -386,6 +387,16 @@
                     if (targetUrl.origin !== window.location.origin) return;
                     const pathLower = targetUrl.pathname.toLowerCase();
                     if (pathLower.includes('/export') || pathLower.includes('/download') || pathLower.includes('/print') || pathLower.endsWith('.pdf') || pathLower.endsWith('.xlsx')) return;
+                    const ajaxScope = link.closest('[data-ajax-scope]');
+                    const isAjaxLink = ajaxScope && !link.hasAttribute('data-ajax-ignore') && (
+                        link.hasAttribute('data-ajax-link') ||
+                        link.closest('[data-ajax-links], nav[role="navigation"], .pagination')
+                    );
+                    if (isAjaxLink) {
+                        e.preventDefault();
+                        window.saansAjaxNavigate(targetUrl.toString(), ajaxScope);
+                        return;
+                    }
                     const navMatch = link.closest('[data-mobile-nav-link]');
                     if (navMatch) activateBottomNavOptimistic(navMatch);
                     const rawLabel = link.getAttribute('data-nav-title') || link.querySelector('[data-nav-label]')?.textContent || link.textContent;
@@ -394,8 +405,18 @@
                 });
                 document.addEventListener('submit', (e) => {
                     const form = e.target.closest('form');
-                    if (e.defaultPrevented || !form || form.hasAttribute('data-no-loader') || form.target === '_blank') return;
+                    if (e.defaultPrevented || !form || form.target === '_blank') return;
                     const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                    const ajaxScope = form.closest('[data-ajax-scope]');
+                    if (method === 'GET' && ajaxScope && !form.hasAttribute('data-ajax-ignore')) {
+                        e.preventDefault();
+                        const targetUrl = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
+                        const fd = e.submitter ? new FormData(form, e.submitter) : new FormData(form);
+                        targetUrl.search = new URLSearchParams(fd).toString();
+                        window.saansAjaxNavigate(targetUrl.toString(), ajaxScope);
+                        return;
+                    }
+                    if (form.hasAttribute('data-no-loader')) return;
                     if (method === 'GET') showMobilePageSkeleton();
                     else {
                         form.querySelectorAll('button[type="submit"]:not([disabled])').forEach((btn) => { btn.disabled = true; btn.setAttribute('data-was-disabled', '1'); });
@@ -405,13 +426,108 @@
                 document.addEventListener('change', (e) => {
                     const el = e.target;
                     if (!el || (el.tagName !== 'SELECT' && el.tagName !== 'INPUT')) return;
+                    const scope = el.closest('[data-ajax-scope]');
+                    if (scope && el.dataset.ajaxAutoSubmit === '1') {
+                        const form = el.closest('form');
+                        if (form && !form.hasAttribute('data-ajax-ignore')) {
+                            form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                        }
+                        return;
+                    }
                     if (!(el.getAttribute('onchange') || '').includes('submit')) return;
                     const form = el.closest('form');
                     if (!form || form.hasAttribute('data-no-loader')) return;
+                    if (scope && (form.getAttribute('method') || 'GET').toUpperCase() === 'GET' && !form.hasAttribute('data-ajax-ignore')) return;
                     if ((form.getAttribute('method') || 'GET').toUpperCase() === 'GET') showMobilePageSkeleton(el.getAttribute('data-loading-title') || null);
                     else { document.getElementById('global-loading-overlay')?.classList.remove('hidden'); if (typeof NProgress !== 'undefined') NProgress.start(); }
                 }, true);
                 window.addEventListener('pageshow', () => resetMobilePageSkeleton());
+
+                function prepareAjaxScopeNodes(root = document) {
+                    root.querySelectorAll?.('[data-ajax-scope] [onchange*="submit"]').forEach((el) => {
+                        if (el.dataset.ajaxAutoSubmit === '1') return;
+                        const form = el.closest('form');
+                        if (!form || (form.getAttribute('method') || 'GET').toUpperCase() !== 'GET' || form.hasAttribute('data-ajax-ignore')) return;
+                        el.dataset.ajaxAutoSubmit = '1';
+                        el.removeAttribute('onchange');
+                        el.onchange = null;
+                    });
+                }
+
+                function createAutoSkeletonNode() {
+                    const sk = document.createElement('div');
+                    sk.className = 'saans-ajax-auto-skeleton space-y-2.5';
+                    for (let i = 0; i < 4; i++) {
+                        sk.innerHTML += '<div class="bg-white dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 rounded-3xl p-4 space-y-2.5 animate-pulse"><div class="flex items-start justify-between gap-2"><div class="space-y-2 flex-1"><div class="h-3.5 w-3/5 rounded bg-slate-200 dark:bg-zinc-800"></div><div class="h-3 w-2/5 rounded bg-slate-100 dark:bg-zinc-800/70"></div></div><div class="h-5 w-14 rounded-full bg-slate-100 dark:bg-zinc-800"></div></div><div class="h-8 w-full rounded-2xl bg-slate-100 dark:bg-zinc-800/60"></div></div>';
+                    }
+                    return sk;
+                }
+
+                window.saansAjaxNavigate = async function(targetUrl, scopeEl) {
+                    const scope = scopeEl || document.querySelector('[data-ajax-scope]');
+                    if (!scope) { window.location.href = targetUrl; return; }
+                    if (scope.__ajaxCtrl) scope.__ajaxCtrl.abort();
+                    scope.__ajaxCtrl = new AbortController();
+                    const reqId = (scope.__ajaxReqId = (scope.__ajaxReqId || 0) + 1);
+
+                    const resultsEl = scope.querySelector('[data-ajax-results]');
+                    let skelEl = scope.querySelector('[data-ajax-skeleton]');
+                    let tempSkel = null;
+                    if (resultsEl) {
+                        resultsEl.classList.add('hidden');
+                        if (skelEl) {
+                            skelEl.classList.remove('hidden');
+                        } else {
+                            tempSkel = createAutoSkeletonNode();
+                            resultsEl.parentNode.insertBefore(tempSkel, resultsEl);
+                        }
+                    }
+
+                    window.history.replaceState({}, '', targetUrl);
+                    try {
+                        const res = await fetch(targetUrl, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            signal: scope.__ajaxCtrl.signal
+                        });
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        const html = await res.text();
+                        if (reqId !== scope.__ajaxReqId) return;
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const nextResults = doc.querySelector('[data-ajax-results]');
+                        if (!nextResults || !resultsEl) { window.location.href = targetUrl; return; }
+
+                        resultsEl.innerHTML = nextResults.innerHTML;
+                        scope.querySelectorAll('[data-ajax-sync]').forEach((curSync) => {
+                            const key = curSync.getAttribute('data-ajax-sync');
+                            if (!key) return;
+                            const nextSync = doc.querySelector(`[data-ajax-sync="${key}"]`);
+                            if (nextSync) curSync.innerHTML = nextSync.innerHTML;
+                        });
+                        const nextSub = doc.getElementById('mobile-header-subtitle');
+                        const curSub = document.getElementById('mobile-header-subtitle');
+                        if (nextSub && curSub) {
+                            curSub.textContent = nextSub.textContent;
+                            curSub.dataset.origSubtitle = nextSub.textContent;
+                        }
+                        prepareAjaxScopeNodes(scope);
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                        window.scanSearchableSelects?.(scope);
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        window.location.href = targetUrl;
+                        return;
+                    } finally {
+                        if (reqId === scope.__ajaxReqId) {
+                            if (tempSkel) tempSkel.remove();
+                            if (skelEl) skelEl.classList.add('hidden');
+                            if (resultsEl) resultsEl.classList.remove('hidden');
+                        }
+                    }
+                };
+
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => prepareAjaxScopeNodes(document));
+                else prepareAjaxScopeNodes(document);
+                new MutationObserver(() => prepareAjaxScopeNodes(document)).observe(document.body, { childList: true, subtree: true });
             })();
 
             window.confirm = function(message) {
@@ -451,6 +567,7 @@
         @if(session('error'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Perhatian', @json(session('error')), 'error'));</script>@endif
         @if(session('info'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Info', @json(session('info')), 'info'));</script>@endif
         @include('partials.searchable-select')
+        @include('partials.photo-popup')
         @include('partials.mobile-pwa-install', ['pwaFallbackName' => 'SAANS SMP'])
     </body>
 </html>

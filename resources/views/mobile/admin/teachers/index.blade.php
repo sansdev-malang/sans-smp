@@ -1,5 +1,5 @@
 <x-mobile-layout :title="'Kualifikasi Guru'" :subtitle="$totalGuru . ' pendidik aktif'">
-    <div class="p-4 space-y-4">
+    <div class="p-4 space-y-4" data-ajax-scope>
 
         <!-- HERO -->
         <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 grid grid-cols-4 gap-2 text-center">
@@ -10,13 +10,17 @@
         </section>
 
         <!-- SEARCH -->
-        <form method="GET" action="{{ route('teachers.index') }}" class="flex gap-2">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama guru, NUPTK, NIY..."
-                   class="flex-1 h-11 px-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
-            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] text-white text-xs font-bold shrink-0">Cari</button>
+        <form method="GET" action="{{ route('teachers.index') }}" class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama guru, NUPTK, NIY..."
+                       class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
+            </div>
+            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
         </form>
 
         <!-- LIST -->
+        <div data-ajax-results class="space-y-2.5">
         <div class="space-y-2.5">
             @forelse($teachers as $t)
                 <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 space-y-2 shadow-2xs">
@@ -46,5 +50,6 @@
         @if($teachers->hasPages())
             <div class="pt-2">{{ $teachers->links() }}</div>
         @endif
+        </div>
     </div>
 </x-mobile-layout>

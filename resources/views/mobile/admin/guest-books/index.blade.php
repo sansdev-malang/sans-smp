@@ -1,6 +1,6 @@
 @php $isExecutive = auth()->user()?->isExecutive() ?? false; @endphp
 <x-mobile-layout title="Buku Tamu" subtitle="Registrasi Tamu SMP" :backUrl="route('mobile.menu')">
-    <div class="space-y-3.5" x-data="{
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{
         showFormModal: false,
         showViewModal: false,
         editMode: false,
@@ -49,7 +49,7 @@
     }">
 
         {{-- Top Actions --}}
-        <div class="flex items-center gap-2">
+        <div data-ajax-sync="top-actions" class="flex items-center gap-2">
             @if(!$isExecutive)
                 <button type="button" @click="openCreate()"
                     class="flex-1 h-10 rounded-xl bg-[#009846] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
@@ -74,7 +74,7 @@
         </div>
 
         {{-- Category Chips --}}
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div data-ajax-links data-ajax-sync="chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             @foreach([
                 'all' => ['Semua', $stats['total']],
                 'SPMB' => ['SPMB', $stats['spmb']],
@@ -90,29 +90,40 @@
             @endforeach
         </div>
 
-        {{-- Month/Year & Search Filter --}}
-        <form method="GET" action="{{ route('guest-books.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-xs">
-            <input type="hidden" name="category" value="{{ $selectedCategory }}">
-            <div class="grid grid-cols-2 gap-2">
-                <select name="month" onchange="this.form.submit()" class="h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                    @foreach($monthNames as $mNum => $mName)
-                        <option value="{{ $mNum }}" {{ (int)$selectedMonth === (int)$mNum ? 'selected' : '' }}>{{ $mName }}</option>
-                    @endforeach
-                </select>
-                <select name="year" onchange="this.form.submit()" class="h-9 px-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                    @foreach($yearsList as $yr)
-                        <option value="{{ $yr }}" {{ (int)$selectedYear === (int)$yr ? 'selected' : '' }}>{{ $yr }}</option>
-                    @endforeach
-                </select>
+        @php
+            \Carbon\Carbon::setLocale('id');
+            $gbCur = \Carbon\Carbon::createFromDate((int)$selectedYear, (int)$selectedMonth, 1);
+            $gbPrev = $gbCur->copy()->subMonth();
+            $gbNext = $gbCur->copy()->addMonth();
+            $gbQuery = array_filter(['category' => $selectedCategory, 'search' => $search], fn ($v) => $v !== null && $v !== '');
+        @endphp
+
+        {{-- Period Stepper --}}
+        <div data-ajax-sync="stepper">
+            @include('mobile.partials.period-stepper', [
+                'label' => $gbCur->translatedFormat('F Y'),
+                'prevUrl' => route('guest-books.index', array_merge($gbQuery, ['month' => $gbPrev->month, 'year' => $gbPrev->year])),
+                'nextUrl' => route('guest-books.index', array_merge($gbQuery, ['month' => $gbNext->month, 'year' => $gbNext->year])),
+            ])
+        </div>
+
+        {{-- Search Filter --}}
+        <form method="GET" action="{{ route('guest-books.index') }}" class="flex items-center gap-2">
+            <div data-ajax-sync="form-hiddens" class="hidden">
+                <input type="hidden" name="category" value="{{ $selectedCategory }}">
+                <input type="hidden" name="month" value="{{ $selectedMonth }}">
+                <input type="hidden" name="year" value="{{ $selectedYear }}">
             </div>
-            <div class="flex gap-2">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, kontak, instansi, siswa..."
-                    class="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
-                <button type="submit" class="h-9 px-3.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Cari</button>
+            <div class="relative flex-1 min-w-0">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="search" name="search" value="{{ $search }}" placeholder="Cari nama, kontak, instansi, siswa..."
+                    class="w-full h-11 pl-10 pr-3.5 text-xs font-medium rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#009846] focus:ring-2 focus:ring-[#009846]/15">
             </div>
+            <button type="submit" class="h-11 px-4 rounded-2xl bg-[#009846] hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">Cari</button>
         </form>
 
         {{-- Guest Cards --}}
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2.5">
             @forelse($guests as $g)
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2">
@@ -171,6 +182,7 @@
         @if($guests->hasPages())
             <div class="pt-1">{{ $guests->links() }}</div>
         @endif
+        </div>
 
         {{-- View Detail Sheet --}}
         <div x-show="showViewModal && viewGuest" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-end justify-center">

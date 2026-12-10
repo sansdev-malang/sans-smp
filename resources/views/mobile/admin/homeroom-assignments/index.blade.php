@@ -1,5 +1,5 @@
 <x-mobile-layout :title="'Penugasan Guru'" :subtitle="($stats['total_assignments'] ?? $assignments->total()) . ' penugasan'">
-    <div class="p-4 space-y-4" x-data="{
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{
         showAdd: false,
         togglingId: null,
         async toggleStatus(id, url) {
@@ -22,28 +22,30 @@
 
         <!-- ACTION HEADER -->
         <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 flex items-center justify-between gap-2">
-            <div>
+            <div data-ajax-sync="hero-count">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Penugasan & Wali Kelas</span>
                 <p class="text-xl font-extrabold mt-0.5">{{ $stats['total_teachers'] ?? $assignments->total() }} Aktif</p>
             </div>
             <div class="flex items-center gap-1.5">
                 <form method="POST" action="{{ route('homeroom-assignments.sync-classrooms') }}" class="m-0">
                     @csrf
-                    <input type="hidden" name="academic_year_id" value="{{ $selectedYearId }}">
-                    <button type="submit" class="h-9 px-3 rounded-xl bg-white/15 border border-white/25 text-xs font-bold">Sinkron</button>
+                    <span data-ajax-sync="sync-year-hidden">
+                        <input type="hidden" name="academic_year_id" value="{{ $selectedYearId }}">
+                    </span>
+                    <button type="submit" class="h-10 px-3 rounded-xl bg-white/15 border border-white/25 text-xs font-bold">Sinkron</button>
                 </form>
-                <button type="button" @click="showAdd = true" class="h-9 px-3.5 rounded-xl bg-white text-[#009846] text-xs font-extrabold">+ Tugas</button>
+                <button type="button" @click="showAdd = true" class="h-10 px-3.5 rounded-xl bg-white text-[#009846] text-xs font-extrabold">+ Tugas</button>
             </div>
         </section>
 
         <!-- FILTER -->
         <form method="GET" action="{{ route('homeroom-assignments.index') }}" class="grid grid-cols-2 gap-2">
-            <select name="academic_year_id" onchange="this.form.submit()" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
+            <select name="academic_year_id" onchange="this.form.submit()" class="h-11 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                 @foreach($academicYears as $yr)
                     <option value="{{ $yr->id }}" @selected($selectedYearId == $yr->id)>{{ $yr->name }}</option>
                 @endforeach
             </select>
-            <select name="role" onchange="this.form.submit()" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
+            <select name="role" onchange="this.form.submit()" class="h-11 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                 <option value="all" @selected($selectedRole === 'all')>Semua Peran</option>
                 <option value="wali_kelas" @selected($selectedRole === 'wali_kelas')>Wali Kelas</option>
                 <option value="guru_kelas" @selected($selectedRole === 'guru_kelas')>Guru Kelas</option>
@@ -54,6 +56,7 @@
         </form>
 
         <!-- LIST -->
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2.5">
             @forelse($assignments as $asg)
                 <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 space-y-2.5 shadow-2xs">
@@ -89,6 +92,7 @@
         @if(method_exists($assignments, 'hasPages') && $assignments->hasPages())
             <div class="pt-2">{{ $assignments->links() }}</div>
         @endif
+        </div>
 
         <!-- ADD SHEET -->
         <div x-show="showAdd" x-cloak class="fixed inset-0 z-[80] flex items-end justify-center">

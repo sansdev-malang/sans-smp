@@ -1,13 +1,23 @@
 <x-mobile-layout :title="'Berkas Guru'" :subtitle="($stats['total'] ?? $documents->total()) . ' dokumen'">
-    <div class="p-4 space-y-4" x-data="{ showUpload: false }">
+    <div class="p-4 space-y-4" data-ajax-scope x-data="{
+        showUpload: false,
+        uploadFileName: '',
+        uploadFileSize: '',
+        formatBytes(bytes) {
+            if (!bytes) return '';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+    }">
 
         <!-- HERO -->
         <section class="rounded-3xl bg-gradient-to-br from-[#009846] via-emerald-600 to-teal-700 text-white p-4 shadow-lg shadow-[#009846]/20 flex items-center justify-between">
             <div>
                 <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Administrasi Perangkat</span>
-                <p class="text-2xl font-extrabold mt-0.5">{{ $documents->total() }} Berkas</p>
+                <p data-ajax-sync="hero-count" class="text-2xl font-extrabold mt-0.5">{{ $documents->total() }} Berkas</p>
             </div>
-            <button type="button" @click="showUpload = true" class="h-10 px-3.5 rounded-2xl bg-white text-[#009846] text-xs font-extrabold flex items-center gap-1.5">
+            <button type="button" @click="uploadFileName = ''; uploadFileSize = ''; showUpload = true;" class="h-10 px-3.5 rounded-2xl bg-white text-[#009846] text-xs font-extrabold flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-4 h-4"></i> Unggah
             </button>
         </section>
@@ -30,6 +40,7 @@
         </form>
 
         <!-- LIST -->
+        <div data-ajax-results class="space-y-3">
         <div class="space-y-2.5">
             @forelse($documents as $doc)
                 <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 space-y-2.5 shadow-2xs">
@@ -60,6 +71,7 @@
         @if(method_exists($documents, 'hasPages') && $documents->hasPages())
             <div class="pt-2">{{ $documents->links() }}</div>
         @endif
+        </div>
 
         <!-- UPLOAD SHEET -->
         <div x-show="showUpload" x-cloak class="fixed inset-0 z-[80] flex items-end justify-center">
@@ -88,7 +100,25 @@
                         </select>
                     </div>
                     <input type="text" name="title" placeholder="Judul Berkas" class="w-full h-11 px-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs">
-                    <input type="file" name="file" required class="w-full text-xs text-slate-500">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">Berkas Perangkat <span class="text-rose-500">*</span></label>
+                        <label for="teacherDocUploadFile"
+                               :class="uploadFileName ? 'border-[#009846]/50 bg-[#009846]/5 dark:bg-emerald-950/20' : 'border-slate-300 dark:border-zinc-700 bg-slate-50/80 dark:bg-zinc-950/60'"
+                               class="flex items-center gap-3 p-3.5 rounded-2xl border-2 border-dashed cursor-pointer active:scale-[0.99] transition">
+                            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                                  :class="uploadFileName ? 'bg-[#009846] text-white' : 'bg-[#009846]/12 text-[#009846] dark:text-emerald-400'">
+                                <i data-lucide="file-up" class="w-5 h-5"></i>
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate" x-text="uploadFileName || 'Ketuk untuk pilih berkas guru'"></p>
+                                <p class="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate" x-text="uploadFileSize ? ('Ukuran: ' + uploadFileSize + ' • Siap diunggah') : 'PDF, Word, Excel, atau gambar'"></p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-[10px] font-bold text-slate-600 dark:text-zinc-300 shrink-0" x-text="uploadFileName ? 'Ganti' : 'Pilih'"></span>
+                        </label>
+                        <input id="teacherDocUploadFile" type="file" name="file" required
+                               @change="const f = $event.target.files?.[0]; uploadFileName = f ? f.name : ''; uploadFileSize = f ? formatBytes(f.size) : '';"
+                               class="sr-only">
+                    </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" @click="showUpload = false" class="h-11 rounded-2xl border border-slate-200 dark:border-zinc-700 text-xs font-bold">Batal</button>
                         <button type="submit" class="h-11 rounded-2xl bg-[#009846] text-white text-xs font-extrabold">Unggah</button>
