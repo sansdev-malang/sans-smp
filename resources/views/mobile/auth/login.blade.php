@@ -11,7 +11,7 @@
     @if(setting('app_favicon'))
         <link rel="icon" type="image/x-icon" href="/storage/{{ ltrim(setting('app_favicon'), '/') }}">
     @endif
-    <title>Masuk â€” {{ setting('app_name', 'SAANS SMP') }}</title>
+    <title>Masuk &mdash; {{ setting('app_name', 'SAANS SMP') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

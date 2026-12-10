@@ -254,7 +254,7 @@
                         <!-- Employee Link (Conditionally shown for unit roles) -->
                         <div class="space-y-1.5" >
                             <label class="block font-bold text-slate-700 dark:text-slate-300">Hubungkan ke Data Pegawai</label>
-                            <select name="employee_id" class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-slate-800 cursor-pointer">
+                            <select name="employee_id" data-searchable="true" data-search-placeholder="Ketik nama pegawai..." class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-slate-800 cursor-pointer">
                                 <option value="">-- Pilih Pegawai --</option>
                                 @foreach($employees as $emp)
                                     <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->nuptk_nip_nik ?? 'Tanpa NIP' }})</option>
@@ -326,7 +326,7 @@
                         <!-- Employee Link (Conditionally shown for unit roles) -->
                         <div class="space-y-1.5" >
                             <label class="block font-bold text-slate-700 dark:text-slate-300">Hubungkan ke Data Pegawai</label>
-                            <select name="employee_id" x-model="editUser.employee_id" class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-slate-800 cursor-pointer">
+                            <select name="employee_id" x-model="editUser.employee_id" data-searchable="true" data-search-placeholder="Ketik nama pegawai..." class="w-full h-9 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-slate-800 cursor-pointer">
                                 <option value="">-- Pilih Pegawai --</option>
                                 @foreach($employees as $emp)
                                     <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->nuptk_nip_nik ?? 'Tanpa NIP' }})</option>

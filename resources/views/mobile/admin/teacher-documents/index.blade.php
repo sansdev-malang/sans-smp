@@ -71,7 +71,7 @@
                     @csrf
                     <input type="hidden" name="academic_year_id" value="{{ $selectedYearId }}">
                     @if($isAdmin)
-                        <select name="teacher_id" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
+                        <select name="teacher_id" data-searchable="true" data-search-placeholder="Ketik nama guru..." required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                             <option value="">-- Pilih Guru --</option>
                             @foreach($teachers as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                         </select>

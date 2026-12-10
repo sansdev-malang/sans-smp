@@ -209,7 +209,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Wali Kelas</label>
-                            <select x-model="form.homeroom_teacher_id" class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            <select x-model="form.homeroom_teacher_id" data-searchable="true" data-search-placeholder="Ketik nama wali kelas..." class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                                 <option value="">Belum Ditentukan</option>
                                 @foreach($teachers as $t)
                                     <option value="{{ $t->id }}">{{ $t->name }}</option>

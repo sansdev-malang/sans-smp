@@ -460,6 +460,7 @@ Route::middleware('auth')->group(function () {
     Route::match(['get', 'post'], '/impersonate/leave', [\App\Http\Controllers\ImpersonateController::class, 'leave'])->name('impersonate.leave');
     Route::get('/coming-soon', function () { return view('admin.coming-soon'); })->name('coming-soon');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/mobile-profile', [ProfileController::class, 'mobileIndex'])->name('mobile.profile');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
@@ -475,6 +476,7 @@ Route::middleware(['auth', 'verified', 'role:employee,kepala_sekolah,waka,pimpin
 Route::middleware(['auth'])->group(function () {
     Route::get('/my-employee-profile', [App\Http\Controllers\MyEmployeeProfileController::class, 'edit'])->name('my-employee-profile.edit');
     Route::put('/my-employee-profile', [App\Http\Controllers\MyEmployeeProfileController::class, 'update'])->name('my-employee-profile.update');
+    Route::post('/my-employee-profile/photo', [App\Http\Controllers\MyEmployeeProfileController::class, 'updatePhoto'])->name('my-employee-profile.photo');
     Route::post('/my-employee-profile/diplomas', [App\Http\Controllers\MyEmployeeProfileController::class, 'storeDiploma'])->name('my-employee-profile.diplomas.store');
     Route::get('/my-employee-profile/diplomas/{level}/download', [App\Http\Controllers\MyEmployeeProfileController::class, 'downloadDiploma'])->name('my-employee-profile.diplomas.download');
     Route::delete('/my-employee-profile/diplomas/{level}', [App\Http\Controllers\MyEmployeeProfileController::class, 'destroyDiploma'])->name('my-employee-profile.diplomas.destroy');

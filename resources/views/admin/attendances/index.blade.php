@@ -333,8 +333,8 @@
                                             $statusBadge = 'Libur Reward';
                                             $statusColor = 'emerald';
                                             $noteText = 'Mendapat reward libur (' . ($detail['reward_name'] ?? 'Libur Reward') . ').';
-                                        } elseif ($statusName === 'Alfa') {
-                                            $statusBadge = 'Tidak Hadir (Alfa)';
+                                        } elseif (in_array($statusName, ['Alpa', 'Alfa', 'Alpha'], true)) {
+                                            $statusBadge = 'Tidak Hadir (Alpa)';
                                             $statusColor = 'rose';
                                             $noteText = 'Tidak tercatat data presensi kedatangan.';
                                             if (!empty($detail['rejected_leave'])) {
@@ -514,7 +514,7 @@
                                                     <span class="font-extrabold text-[8.5px] leading-none tracking-tight">OFF</span>
                                                 </div>
                                             </div>
-                                        @elseif($detail['status'] === 'Alfa')
+                                        @elseif(in_array($detail['status'] ?? '', ['Alpa', 'Alfa', 'Alpha'], true))
                                             @if(!empty($detail['pending_leave']))
                                                 <div class="w-full flex flex-col gap-0.5 items-center justify-center">
                                                     <div class="mx-auto w-full h-full min-h-[28px] flex items-center justify-center bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/30 rounded font-bold text-[10px]">A</div>
@@ -665,10 +665,10 @@
         <div class="flex flex-wrap gap-4 items-center justify-center text-[10px] md:text-xs text-slate-500 dark:text-slate-400 mt-4 px-2">
             <span class="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Keterangan:</span>
             
-            <!-- Alfa -->
+            <!-- Alpa -->
             <div class="flex items-center gap-1.5">
                 <div class="w-5 h-5 flex items-center justify-center bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/30 rounded font-bold text-[9px]">A</div>
-                <span>Alfa (Tanpa Keterangan)</span>
+                <span>Alpa (Tanpa Keterangan)</span>
             </div>
             <!-- Sakit -->
             <div class="flex items-center gap-1.5">
@@ -843,8 +843,8 @@
                                                     </div>
                                                 </template>
 
-                                                <!-- Alfa -->
-                                                <template x-if="selectedReport.daily_details[day.dateStr].status === 'Alfa'">
+                                                <!-- Alpa -->
+                                                <template x-if="['Alpa', 'Alfa', 'Alpha'].includes(selectedReport.daily_details[day.dateStr].status)">
                                                     <div class="w-full py-1 text-center bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 rounded-md text-[9px] font-extrabold">A</div>
                                                 </template>
 
@@ -950,7 +950,7 @@
                                 <span class="text-slate-600 dark:text-slate-400">Piket: <strong class="text-amber-500" x-text="stats.piket"></strong></span>
                             </template>
                             <span class="text-slate-600 dark:text-slate-400">Telat: <strong class="text-amber-500" x-text="stats.telat"></strong></span>
-                            <span class="text-slate-600 dark:text-slate-400">Alfa: <strong class="text-rose-500" x-text="stats.alfa"></strong></span>
+                            <span class="text-slate-600 dark:text-slate-400">Alpa: <strong class="text-rose-500" x-text="stats.alfa"></strong></span>
                             <span class="text-slate-600 dark:text-slate-400">Izin/Cuti: <strong class="text-purple-600 dark:text-purple-400" x-text="stats.izin"></strong></span>
                         </div>
                         <button type="button" @click="showCalendarModal = false" class="w-full sm:w-auto h-7 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-lg transition-colors cursor-pointer">
@@ -1344,8 +1344,8 @@
                         statusBadge = 'Libur Reward';
                         statusColor = 'emerald';
                         noteText = 'Mendapat reward libur (' + (detail.reward_name || 'Libur Reward') + ').';
-                    } else if (statusName === 'Alfa') {
-                        statusBadge = 'Tidak Hadir (Alfa)';
+                    } else if (['Alpa', 'Alfa', 'Alpha'].includes(statusName)) {
+                        statusBadge = 'Tidak Hadir (Alpa)';
                         statusColor = 'rose';
                         noteText = 'Tidak ada catatan presensi kedatangan maupun kepulangan.';
                         if (detail.rejected_leave) {
@@ -1494,7 +1494,7 @@
                         }
                     } else if (day.status === 'Reward Libur') {
                         stats.reward = (stats.reward || 0) + 1;
-                    } else if (day.status === 'Alfa') {
+                    } else if (['Alpa', 'Alfa', 'Alpha'].includes(day.status)) {
                         stats.alfa++;
                     } else if (day.status === 'Cuti/Izin') {
                         stats.izin++;

@@ -256,7 +256,7 @@
                         $countSakit++;
                     } elseif ($st === 'Cuti') {
                         $countCuti++;
-                    } elseif ($st === 'Alfa' || $st === 'Absent') {
+                    } elseif (in_array($st, ['Alpa', 'Alfa', 'Alpha', 'Absent'], true)) {
                         $countAlfa++;
                     }
                 }
@@ -368,7 +368,7 @@
                         @if($countAlfa > 0)
                         <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200/50 dark:border-rose-800/40 text-[11px] font-bold text-rose-700 dark:text-rose-400" title="Tanpa Keterangan">
                             <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                            <span>{{ $countAlfa }} Alfa</span>
+                            <span>{{ $countAlfa }} Alpa</span>
                         </div>
                         @endif
                     </div>
@@ -485,8 +485,8 @@
                                                 $statusBadge = 'Libur Reward';
                                                 $statusColor = 'emerald';
                                                 $noteText = 'Mendapat reward libur (' . ($detail['reward_name'] ?? 'Libur Reward') . ').';
-                                            } elseif ($statusName === 'Alfa') {
-                                                $statusBadge = 'Tidak Hadir (Alfa)';
+                                            } elseif (in_array($statusName, ['Alpa', 'Alfa', 'Alpha'], true)) {
+                                                $statusBadge = 'Tidak Hadir (Alpa)';
                                                 $statusColor = 'rose';
                                                 $noteText = 'Tidak tercatat data presensi kedatangan.';
                                                 if (!empty($detail['rejected_leave'])) {

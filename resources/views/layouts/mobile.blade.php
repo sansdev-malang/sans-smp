@@ -136,7 +136,7 @@
                 @endif
 
                 <div class="min-w-0 leading-tight">
-                    <h1 id="mobile-header-title" data-orig-title="{{ $title }}" class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">{{ $title }}</h1>
+                    <h1 id="mobile-header-title" data-orig-title="{{ $title }}" class="text-[15.5px] font-extrabold tracking-tight bg-gradient-to-r from-[#007a38] via-[#009846] to-teal-600 dark:from-emerald-300 dark:via-emerald-400 dark:to-teal-300 bg-clip-text text-transparent truncate">{{ $title }}</h1>
                     <p id="mobile-header-subtitle" data-orig-subtitle="{{ $subtitle ?? setting('unit_name', 'SAANS SMP Malang') }}" class="text-[11px] font-medium text-slate-500 dark:text-zinc-400 truncate">{{ $subtitle ?? setting('unit_name', 'SAANS SMP Malang') }}</p>
                 </div>
             </div>
@@ -187,18 +187,18 @@
             <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0c0e12]/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-zinc-800/80 safe-pb-nav shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-none">
                 <div class="max-w-xl mx-auto px-2 pt-1.5 pb-1 grid grid-cols-5 gap-1">
                     @php
-                        $isDashTab = Request::routeIs('dashboard');
-                        $isAttTab = Request::routeIs('attendances.*', 'my-attendance', 'bonus-reports.*');
+                        $isDashTab = Request::routeIs('dashboard', 'mobile.menu');
+                        $isAttTab = Request::routeIs('attendances.*', 'my-attendance', 'bonus-reports.*', 'attendance-percentage-reports.*');
+                        $isPayTab = Request::routeIs('payslips.*');
                         $leaveRoute = $empId ? 'my-leaves.index' : ($isAdmin ? 'leaves.index' : 'my-leaves.index');
                         $isLeaveTab = $empId ? Request::routeIs('my-leaves.*') : Request::routeIs('leaves.*', 'my-leaves.*');
-                        $isPayTab = Request::routeIs('payslips.*');
-                        $isMenuTab = Request::routeIs('mobile.menu') || (!$isDashTab && !$isAttTab && !$isLeaveTab && !$isPayTab);
+                        $isProfileTab = Request::routeIs('mobile.profile*', 'profile.*', 'my-employee-profile.*', 'my-documents.*');
                         $navItems = [
-                            ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'layout-grid', 'label' => 'Beranda', 'badge' => 0],
-                            ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'scan-face', 'label' => 'Presensi', 'badge' => 0],
-                            ['route' => $leaveRoute, 'active' => $isLeaveTab, 'icon' => 'calendar-plus', 'label' => 'Izin', 'badge' => (!$empId && $isAdmin) ? $pendingLvsCount : 0],
+                            ['route' => 'dashboard', 'active' => $isDashTab, 'icon' => 'home', 'label' => 'Beranda', 'badge' => 0],
+                            ['route' => 'attendances.index', 'active' => $isAttTab, 'icon' => 'calendar-days', 'label' => 'Presensi', 'badge' => 0],
                             ['route' => 'payslips.index', 'active' => $isPayTab, 'icon' => 'wallet', 'label' => 'Slip Gaji', 'badge' => 0],
-                            ['route' => 'mobile.menu', 'active' => $isMenuTab, 'icon' => 'grid', 'label' => 'Menu', 'badge' => 0],
+                            ['route' => $leaveRoute, 'active' => $isLeaveTab, 'icon' => 'file-check-2', 'label' => 'Izin/Cuti', 'badge' => (!$empId && $isAdmin) ? $pendingLvsCount : 0],
+                            ['route' => 'mobile.profile', 'active' => $isProfileTab, 'icon' => 'user-round', 'label' => 'Profil', 'badge' => 0],
                         ];
                     @endphp
                     @foreach($navItems as $item)
@@ -281,10 +281,16 @@
             </div>
         </div>
 
-        <div id="global-loading-overlay" class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/20 backdrop-blur-xs hidden">
-            <div class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl px-5 py-3.5 flex items-center gap-3">
-                <span class="w-5 h-5 border-2 border-[#009846] border-t-transparent rounded-full animate-spin"></span>
-                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Memproses...</span>
+        <div id="global-loading-overlay" class="fixed inset-0 z-[99990] flex items-center justify-center bg-slate-950/35 backdrop-blur-xs hidden">
+            <div class="bg-white/95 dark:bg-zinc-900/95 border border-slate-200/90 dark:border-zinc-800 rounded-3xl shadow-2xl px-6 py-4 flex items-center gap-3.5 max-w-xs mx-4">
+                <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
+                    <span class="absolute inset-0 rounded-full bg-[#009846]/15 animate-ping"></span>
+                    <span class="relative w-8 h-8 border-[3px] border-[#009846]/25 border-t-[#009846] rounded-full animate-spin"></span>
+                </div>
+                <div class="min-w-0">
+                    <p id="global-loading-title" class="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">Menyimpan data...</p>
+                    <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Mohon tunggu sebentar</p>
+                </div>
             </div>
         </div>
 
@@ -359,7 +365,14 @@
                     if (content) content.classList.remove('hidden');
                     if (skeleton) skeleton.classList.add('hidden');
                     document.getElementById('global-loading-overlay')?.classList.add('hidden');
+                    document.querySelectorAll('form button[data-was-disabled="1"]').forEach((btn) => { btn.disabled = false; btn.removeAttribute('data-was-disabled'); });
                     if (typeof NProgress !== 'undefined') NProgress.done();
+                };
+                window.showMobileSavingOverlay = function(label = 'Menyimpan data...') {
+                    const titleEl = document.getElementById('global-loading-title');
+                    if (titleEl) titleEl.textContent = label || 'Menyimpan data...';
+                    document.getElementById('global-loading-overlay')?.classList.remove('hidden');
+                    if (typeof NProgress !== 'undefined') NProgress.start();
                 };
                 document.addEventListener('click', (e) => {
                     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -384,7 +397,10 @@
                     if (e.defaultPrevented || !form || form.hasAttribute('data-no-loader') || form.target === '_blank') return;
                     const method = (form.getAttribute('method') || 'GET').toUpperCase();
                     if (method === 'GET') showMobilePageSkeleton();
-                    else { document.getElementById('global-loading-overlay')?.classList.remove('hidden'); if (typeof NProgress !== 'undefined') NProgress.start(); }
+                    else {
+                        form.querySelectorAll('button[type="submit"]:not([disabled])').forEach((btn) => { btn.disabled = true; btn.setAttribute('data-was-disabled', '1'); });
+                        window.showMobileSavingOverlay?.(form.getAttribute('data-loading-text') || 'Menyimpan data...');
+                    }
                 });
                 document.addEventListener('change', (e) => {
                     const el = e.target;
@@ -434,6 +450,7 @@
         @if(session('success'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Berhasil!', @json(session('success')), 'success'));</script>@endif
         @if(session('error'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Perhatian', @json(session('error')), 'error'));</script>@endif
         @if(session('info'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Info', @json(session('info')), 'info'));</script>@endif
+        @include('partials.searchable-select')
         @include('partials.mobile-pwa-install', ['pwaFallbackName' => 'SAANS SMP'])
     </body>
 </html>

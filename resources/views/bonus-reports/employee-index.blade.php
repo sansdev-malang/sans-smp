@@ -235,7 +235,7 @@
                         $countSakit++;
                     } elseif ($st === 'Cuti') {
                         $countCuti++;
-                    } elseif ($st === 'Alfa' || $st === 'Absent') {
+                    } elseif (in_array($st, ['Alpa', 'Alfa', 'Alpha', 'Absent'], true)) {
                         $countAlfa++;
                     }
                 }
@@ -347,7 +347,7 @@
                         @if($countAlfa > 0)
                         <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200/50 dark:border-rose-800/40 text-[11px] font-bold text-rose-700 dark:text-rose-400" title="Tanpa Keterangan">
                             <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                            <span>{{ $countAlfa }} Alfa</span>
+                            <span>{{ $countAlfa }} Alpa</span>
                         </div>
                         @endif
                     </div>
@@ -418,9 +418,10 @@
                                             $numberColor = 'text-red-500';
                                             $modalColor = 'red';
                                             $status = 'OFF';
-                                        } elseif ($status === 'Alfa' || $status === 'Absent') {
+                                        } elseif (in_array($status, ['Alpa', 'Alfa', 'Alpha', 'Absent'], true)) {
                                             $numberColor = 'text-rose-600 dark:text-rose-400';
                                             $modalColor = 'rose';
+                                            $status = 'Alpa';
                                         } elseif ($status === 'Izin' || str_contains($status, 'Izin')) {
                                             $numberColor = 'text-amber-600';
                                             $modalColor = 'amber';

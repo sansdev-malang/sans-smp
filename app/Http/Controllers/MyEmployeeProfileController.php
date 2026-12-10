@@ -80,25 +80,8 @@ class MyEmployeeProfileController extends Controller
             'photo' => 'nullable|image|max:2048',
         ], $messages);
 
-        if ($request->hasFile('photo')) {
-            $manager = new ImageManager(new Driver());
-            $image = $manager->decode($request->file('photo'));
-            $image->scaleDown(width: 800);
-            
-            $filename = 'photos/' . uniqid() . '.webp';
-            $fullPath = storage_path('app/public/' . $filename);
-            
-            if (!file_exists(dirname($fullPath))) {
-                mkdir(dirname($fullPath), 0755, true);
-            }
-            
-            $image->save($fullPath, 80);
-            
-            if ($employee->photo && file_exists(storage_path('app/public/' . $employee->photo))) {
-                unlink(storage_path('app/public/' . $employee->photo));
-            }
-            
-            $validated['photo'] = $filename;
+        if ($photoPath = $this->storeEmployeePhoto($request, $employee)) {
+            $validated['photo'] = $photoPath;
         }
 
         $employee->update($validated);
@@ -112,6 +95,58 @@ class MyEmployeeProfileController extends Controller
         }
 
         return redirect()->route('my-employee-profile.edit')->with('success', 'Profil pegawai berhasil diperbarui.');
+    }
+
+    /**
+     * Quick-update employee profile photo directly from mobile profile card.
+     */
+    public function updatePhoto(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->employee_id) {
+            return redirect()->back()->with('error', 'Akun Anda belum dihubungkan dengan data pegawai.');
+        }
+
+        $request->validate([
+            'photo' => 'required|image|max:2048',
+        ], [
+            'photo.required' => 'Pilih file foto terlebih dahulu.',
+            'photo.image' => 'File harus berupa gambar.',
+            'photo.max' => 'Ukuran foto tidak boleh lebih dari 2MB.',
+        ]);
+
+        $employee = Employee::findOrFail($user->employee_id);
+        if ($photoPath = $this->storeEmployeePhoto($request, $employee)) {
+            $employee->update(['photo' => $photoPath]);
+        }
+
+        return redirect()->back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    protected function storeEmployeePhoto(Request $request, Employee $employee): ?string
+    {
+        if (!$request->hasFile('photo')) {
+            return null;
+        }
+
+        $manager = new ImageManager(new Driver());
+        $image = $manager->decode($request->file('photo'));
+        $image->scaleDown(width: 800);
+
+        $filename = 'photos/' . uniqid() . '.webp';
+        $fullPath = storage_path('app/public/' . $filename);
+
+        if (!file_exists(dirname($fullPath))) {
+            mkdir(dirname($fullPath), 0755, true);
+        }
+
+        $image->save($fullPath, 80);
+
+        if ($employee->photo && file_exists(storage_path('app/public/' . $employee->photo))) {
+            unlink(storage_path('app/public/' . $employee->photo));
+        }
+
+        return $filename;
     }
 
     /**

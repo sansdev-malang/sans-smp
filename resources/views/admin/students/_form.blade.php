@@ -438,7 +438,7 @@
 
                     <div x-show="studentType === 'PDBK'">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Guru Pendamping Khusus (GPK)</label>
-                        <select name="gpk_employee_id" class="w-full rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:ring-indigo-500">
+                        <select name="gpk_employee_id" data-searchable="true" data-search-placeholder="Ketik nama guru GPK..." class="w-full rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:ring-indigo-500">
                             <option value="">-- Pilih Guru GPK --</option>
                             @foreach($teachers as $t)
                                 <option value="{{ $t->id }}" {{ old('gpk_employee_id', $student->gpk_employee_id) == $t->id ? 'selected' : '' }}>

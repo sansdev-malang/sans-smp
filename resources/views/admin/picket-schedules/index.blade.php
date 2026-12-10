@@ -407,7 +407,7 @@
                         <!-- Target Teacher -->
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Guru/Karyawan Yang Diajak Bertukar</label>
-                            <select name="target_employee_id" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer">
+                            <select name="target_employee_id" data-searchable="true" data-search-placeholder="Ketik nama guru pengganti..." required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer">
                                 <option value="">Pilih Guru...</option>
                                 @foreach($employees as $emp)
                                     @if($emp->id != auth()->user()->employee_id)

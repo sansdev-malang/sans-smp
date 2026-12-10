@@ -526,8 +526,8 @@
                                                         <template x-if="selectedReport.daily_details[day.dateStr].status === 'Off'">
                                                             <span class="text-slate-400 dark:text-slate-500 font-extrabold text-[8px]">OFF</span>
                                                         </template>
-                                                        <template x-if="selectedReport.daily_details[day.dateStr].status === 'Alfa'">
-                                                            <span class="text-rose-500 dark:text-rose-400 font-extrabold text-[8px]">Alfa</span>
+                                                        <template x-if="['Alpa', 'Alfa', 'Alpha'].includes(selectedReport.daily_details[day.dateStr].status)">
+                                                            <span class="text-rose-500 dark:text-rose-400 font-extrabold text-[8px]">Alpa</span>
                                                         </template>
                                                         <template x-if="selectedReport.daily_details[day.dateStr].status === 'Libur'">
                                                             <span class="text-slate-400 dark:text-slate-500 font-bold text-[8px]">Libur</span>
@@ -557,7 +557,7 @@
                             <span>&bull;</span>
                             <span>Telat: <strong class="text-amber-500" x-text="stats.telat"></strong></span>
                             <span>&bull;</span>
-                            <span>Alfa: <strong class="text-rose-500" x-text="stats.alfa"></strong></span>
+                            <span>Alpa: <strong class="text-rose-500" x-text="stats.alfa"></strong></span>
                             <span>&bull;</span>
                             <span>Izin/Cuti: <strong class="text-purple-500" x-text="stats.izin"></strong></span>
                         </div>
@@ -989,7 +989,7 @@
                         if (day.is_late) {
                             stats.telat++;
                         }
-                    } else if (day.status === 'Alfa') {
+                    } else if (['Alpa', 'Alfa', 'Alpha'].includes(day.status)) {
                         stats.alfa++;
                     } else if (day.status === 'Cuti/Izin' || day.status === 'Dinas') {
                         stats.izin++;

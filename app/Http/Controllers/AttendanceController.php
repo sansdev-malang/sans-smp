@@ -34,94 +34,57 @@ class AttendanceController extends Controller
         $myActiveShifts = [];
 
         $monthCarbon = \Carbon\Carbon::parse($month . '-01');
-        $isPastMonth = $monthCarbon->copy()->endOfMonth()->isPast();
+        $isPastMonth = $monthCarbon->copy()->setDay($cutoffDate)->endOfDay()->isPast();
         $previousMonth = $monthCarbon->copy()->subMonthNoOverflow()->format('Y-m');
-        $isPrevPastMonth = \Carbon\Carbon::parse($previousMonth . '-01')->endOfMonth()->isPast();
-        $nextMonth = $monthCarbon->copy()->addMonthNoOverflow()->format('Y-m');
+        $needsEmployeeData = $user && $user->role === 'employee' && $user->employee_id;
 
         // Past months: 86400s (1 day). Current active month: always fetched live for real-time synchronization.
         $cacheTtlPast = 86400;
 
-        $matrixCacheKey = "hrd_att_matrix_{$schoolUnitId}_{$month}";
-        $prevMatrixCacheKey = "hrd_att_matrix_{$schoolUnitId}_{$previousMonth}";
-        $bonusCacheKey = "hrd_bonus_{$schoolUnitId}_{$month}";
-        $prevBonusCacheKey = "hrd_bonus_{$schoolUnitId}_{$previousMonth}";
-        $nextBonusCacheKey = "hrd_bonus_{$schoolUnitId}_{$nextMonth}";
+        $empSuffix = $needsEmployeeData ? "_emp_{$user->employee_id}" : '';
+        $matrixCacheKey = "hrd_att_matrix_v2_{$schoolUnitId}_{$month}{$empSuffix}";
+        $bonusCacheKey = "hrd_bonus_v2_{$schoolUnitId}_{$month}{$empSuffix}";
 
         if ($forceRefresh) {
             \Illuminate\Support\Facades\Cache::forget($matrixCacheKey);
             \Illuminate\Support\Facades\Cache::forget($matrixCacheKey . '_stale');
-            \Illuminate\Support\Facades\Cache::forget($prevMatrixCacheKey);
-            \Illuminate\Support\Facades\Cache::forget($prevMatrixCacheKey . '_stale');
             \Illuminate\Support\Facades\Cache::forget($bonusCacheKey);
             \Illuminate\Support\Facades\Cache::forget($bonusCacheKey . '_stale');
-            \Illuminate\Support\Facades\Cache::forget($prevBonusCacheKey);
-            \Illuminate\Support\Facades\Cache::forget($prevBonusCacheKey . '_stale');
-            \Illuminate\Support\Facades\Cache::forget($nextBonusCacheKey);
-            \Illuminate\Support\Facades\Cache::forget($nextBonusCacheKey . '_stale');
         }
 
         try {
             // Only use cache for past months; current active month is always fetched live
             $matrixData = $isPastMonth ? \Illuminate\Support\Facades\Cache::get($matrixCacheKey) : null;
-            $prevMatrixData = $isPrevPastMonth ? \Illuminate\Support\Facades\Cache::get($prevMatrixCacheKey) : null;
-            $bonusData = $isPastMonth ? \Illuminate\Support\Facades\Cache::get($bonusCacheKey) : null;
-            $prevBonusData = $isPrevPastMonth ? \Illuminate\Support\Facades\Cache::get($prevBonusCacheKey) : null;
-            $nextBonusData = null; // Next month is dynamic
+            $prevMatrixData = null;
+            $bonusData = ($needsEmployeeData && $isPastMonth) ? \Illuminate\Support\Facades\Cache::get($bonusCacheKey) : null;
+            $prevBonusData = null;
+            $nextBonusData = null;
 
-            $needsEmployeeData = $user && $user->role === 'employee' && $user->employee_id;
-
-            // Build list of calls needed
+            // Build list of calls needed (cut-off window is already resolved server-side by HRD API)
             $poolCalls = [];
             if (!$matrixData) {
-                $poolCalls['curr_matrix'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $month) {
-                    return $pool->as('curr_matrix')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(8.0)->get(rtrim($hrdUrl, '/') . '/api/attendance-matrix', [
+                $poolCalls['curr_matrix'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $month, $needsEmployeeData, $user) {
+                    $params = [
                         'school_unit_id' => $schoolUnitId,
                         'unit_id' => strtolower($schoolUnit),
-                        'month' => $month
-                    ]);
+                        'month' => $month,
+                    ];
+                    if ($needsEmployeeData) {
+                        $params['employee_id'] = $user->employee_id;
+                    }
+                    return $pool->as('curr_matrix')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(15.0)->get(rtrim($hrdUrl, '/') . '/api/attendance-matrix', $params);
                 };
             }
 
-            if ($needsEmployeeData) {
-                if (!$prevMatrixData) {
-                    $poolCalls['prev_matrix'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $previousMonth) {
-                        return $pool->as('prev_matrix')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(8.0)->get(rtrim($hrdUrl, '/') . '/api/attendance-matrix', [
-                            'school_unit_id' => $schoolUnitId,
-                            'unit_id' => strtolower($schoolUnit),
-                            'month' => $previousMonth,
-                            'start_date' => \Carbon\Carbon::parse($previousMonth . '-01')->startOfMonth()->format('Y-m-d'),
-                            'end_date' => \Carbon\Carbon::parse($previousMonth . '-01')->endOfMonth()->format('Y-m-d'),
-                        ]);
-                    };
-                }
-                if (!$bonusData) {
-                    $poolCalls['curr_bonus'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $month) {
-                        return $pool->as('curr_bonus')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(8.0)->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
-                            'school_unit_id' => $schoolUnitId,
-                            'unit_id' => strtolower($schoolUnit),
-                            'month' => $month
-                        ]);
-                    };
-                }
-                if (!$prevBonusData) {
-                    $poolCalls['prev_bonus'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $previousMonth) {
-                        return $pool->as('prev_bonus')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(8.0)->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
-                            'school_unit_id' => $schoolUnitId,
-                            'unit_id' => strtolower($schoolUnit),
-                            'month' => $previousMonth
-                        ]);
-                    };
-                }
-                if (!$nextBonusData) {
-                    $poolCalls['next_bonus'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $nextMonth) {
-                        return $pool->as('next_bonus')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(8.0)->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
-                            'school_unit_id' => $schoolUnitId,
-                            'unit_id' => strtolower($schoolUnit),
-                            'month' => $nextMonth
-                        ]);
-                    };
-                }
+            if ($needsEmployeeData && !$bonusData) {
+                $poolCalls['curr_bonus'] = function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $schoolUnit, $month, $user) {
+                    return $pool->as('curr_bonus')->withHeaders(['X-API-TOKEN' => config('app.hrd_api_token')])->timeout(15.0)->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
+                        'school_unit_id' => $schoolUnitId,
+                        'unit_id' => strtolower($schoolUnit),
+                        'month' => $month,
+                        'employee_id' => $user->employee_id,
+                    ]);
+                };
             }
 
             // Execute missing calls concurrently in parallel via Http::pool
@@ -141,13 +104,6 @@ class AttendanceController extends Controller
                     }
                     \Illuminate\Support\Facades\Cache::put($matrixCacheKey . '_stale', $matrixData, 604800);
                 }
-                if (isset($responses['prev_matrix']) && $responses['prev_matrix'] instanceof \Illuminate\Http\Client\Response && $responses['prev_matrix']->successful()) {
-                    $prevMatrixData = $responses['prev_matrix']->json();
-                    if ($isPrevPastMonth) {
-                        \Illuminate\Support\Facades\Cache::put($prevMatrixCacheKey, $prevMatrixData, $cacheTtlPast);
-                    }
-                    \Illuminate\Support\Facades\Cache::put($prevMatrixCacheKey . '_stale', $prevMatrixData, 604800);
-                }
                 if (isset($responses['curr_bonus']) && $responses['curr_bonus'] instanceof \Illuminate\Http\Client\Response && $responses['curr_bonus']->successful()) {
                     $bonusData = $responses['curr_bonus']->json();
                     if ($isPastMonth) {
@@ -155,25 +111,11 @@ class AttendanceController extends Controller
                     }
                     \Illuminate\Support\Facades\Cache::put($bonusCacheKey . '_stale', $bonusData, 604800);
                 }
-                if (isset($responses['prev_bonus']) && $responses['prev_bonus'] instanceof \Illuminate\Http\Client\Response && $responses['prev_bonus']->successful()) {
-                    $prevBonusData = $responses['prev_bonus']->json();
-                    if ($isPrevPastMonth) {
-                        \Illuminate\Support\Facades\Cache::put($prevBonusCacheKey, $prevBonusData, $cacheTtlPast);
-                    }
-                    \Illuminate\Support\Facades\Cache::put($prevBonusCacheKey . '_stale', $prevBonusData, 604800);
-                }
-                if (isset($responses['next_bonus']) && $responses['next_bonus'] instanceof \Illuminate\Http\Client\Response && $responses['next_bonus']->successful()) {
-                    $nextBonusData = $responses['next_bonus']->json();
-                    \Illuminate\Support\Facades\Cache::put($nextBonusCacheKey . '_stale', $nextBonusData, 604800);
-                }
             }
 
             // Fallback to stale cache if null
             if (!$matrixData) $matrixData = \Illuminate\Support\Facades\Cache::get($matrixCacheKey . '_stale');
-            if (!$prevMatrixData) $prevMatrixData = \Illuminate\Support\Facades\Cache::get($prevMatrixCacheKey . '_stale');
-            if (!$bonusData) $bonusData = \Illuminate\Support\Facades\Cache::get($bonusCacheKey . '_stale');
-            if (!$prevBonusData) $prevBonusData = \Illuminate\Support\Facades\Cache::get($prevBonusCacheKey . '_stale');
-            if (!$nextBonusData) $nextBonusData = \Illuminate\Support\Facades\Cache::get($nextBonusCacheKey . '_stale');
+            if (!$bonusData && $needsEmployeeData) $bonusData = \Illuminate\Support\Facades\Cache::get($bonusCacheKey . '_stale');
 
             if (isset($matrixData['cutoff_date'])) {
                 \App\Models\Setting::set('payroll_cutoff_date', $matrixData['cutoff_date']);
@@ -309,8 +251,9 @@ class AttendanceController extends Controller
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('Fallback matriks absensi lokal: ' . $e->getMessage());
             $reports = $this->buildLocalMatrixFallback($monthCarbon, $user, $search, $position ?? null);
-            $startDate = $monthCarbon->copy()->startOfMonth();
-            $endDate = $monthCarbon->copy()->endOfMonth();
+            $cutoffDateVal = (int) \App\Models\Setting::get('payroll_cutoff_date', 25);
+            $startDate = $monthCarbon->copy()->subMonthNoOverflow()->setDay($cutoffDateVal + 1)->startOfDay();
+            $endDate = $monthCarbon->copy()->setDay($cutoffDateVal)->endOfDay();
             $positions = \App\Models\Employee::notMutatedOut()->where('status', '!=', 'Inactive')->whereNotNull('position')->distinct()->pluck('position')->sort()->values();
             $position = null;
         }
@@ -327,8 +270,9 @@ class AttendanceController extends Controller
      */
     protected function buildLocalMatrixFallback(Carbon $monthCarbon, $user, $search = null, $position = null)
     {
-        $start = $monthCarbon->copy()->startOfMonth();
-        $end = $monthCarbon->copy()->endOfMonth();
+        $cutoffDate = (int) \App\Models\Setting::get('payroll_cutoff_date', 25);
+        $start = $monthCarbon->copy()->subMonthNoOverflow()->setDay($cutoffDate + 1)->startOfDay();
+        $end = $monthCarbon->copy()->setDay($cutoffDate)->endOfDay();
 
         $empQuery = \App\Models\Employee::notMutatedOut()->where('status', '!=', 'Inactive');
         if ($user && $user->role === 'employee' && $user->employee_id) {
@@ -369,7 +313,7 @@ class AttendanceController extends Controller
 
                 $status = 'Off';
                 if ($cur->dayOfWeek >= 1 && $cur->dayOfWeek <= 5) {
-                    $status = $cur->isFuture() ? 'Pending' : 'Alpha';
+                    $status = $cur->isFuture() ? 'Pending' : 'Alpa';
                 }
                 $checkIn = null;
                 $checkOut = null;
@@ -570,7 +514,7 @@ class AttendanceController extends Controller
                         } else {
                             $cellValue = $in . "\n" . $out;
                         }
-                    } elseif ($detail['status'] === 'Alfa') {
+                    } elseif (in_array($detail['status'] ?? '', ['Alpa', 'Alfa', 'Alpha'], true)) {
                         $cellValue = 'A';
                         if (!empty($detail['pending_leave'])) {
                             $cellValue = "A\n" . $detail['pending_leave']['leave_code'];

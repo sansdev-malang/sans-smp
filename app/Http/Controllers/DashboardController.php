@@ -231,6 +231,7 @@ class DashboardController extends Controller
         $query = \App\Models\Announcement::latest();
 
         if (!$isAdmin) {
+            $userTypeCode = $user->employee?->employeeType?->code;
             $query->where('is_active', true)
                 ->where(function($q) {
                     $q->whereNull('publish_date')
@@ -240,7 +241,14 @@ class DashboardController extends Controller
                     $q->whereNull('expiry_date')
                         ->orWhere('expiry_date', '>=', now());
                 })
-                ->whereIn('target_audience', ['global', 'employee']);
+                ->where(function($q) use ($userTypeCode, $user) {
+                    $q->where('target_audience', 'global');
+                    if ($userTypeCode) {
+                        $q->orWhere('target_audience', 'like', "%{$userTypeCode}%");
+                    } elseif ($user->role === 'employee') {
+                        $q->orWhere('target_audience', 'like', '%employee%');
+                    }
+                });
         }
 
         $latestAnnouncements = $query->take(3)->get();
@@ -252,7 +260,7 @@ class DashboardController extends Controller
         $myRecentLeaves = collect();
         $chartPoints = [];
 
-        if (!$isAdmin && $user->employee_id) {
+        if ($user->employee_id) {
             $employee = \App\Models\Employee::find($user->employee_id);
             if ($employee) {
                 // Fetch Recent Activity (Leaves/Permits status) with eager loading
@@ -276,10 +284,10 @@ class DashboardController extends Controller
                     $cachedBonus = Cache::get($bonusCacheKey) ?? Cache::get($bonusCacheKey . '_stale') ?? [];
                     $matrixCache = Cache::get($matrixCacheKey) ?? Cache::get($matrixCacheKey . '_stale') ?? [];
 
-                    $reports = is_array($cachedBonus) && isset($cachedBonus['data']) ? $cachedBonus['data'] : (is_array($cachedBonus) ? $cachedBonus : []);
+                    $personalReports = is_array($cachedBonus) && isset($cachedBonus['data']) ? $cachedBonus['data'] : (is_array($cachedBonus) ? $cachedBonus : []);
 
                     // Jika salah satu cache kosong, lakukan penarikan live secara paralel dengan timeout 8s
-                    if (empty($reports) || empty($matrixCache)) {
+                    if (empty($personalReports) || empty($matrixCache)) {
                         try {
                             $poolResponses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $month) {
                                 return [
@@ -302,7 +310,7 @@ class DashboardController extends Controller
 
                             if (isset($poolResponses['bonus']) && $poolResponses['bonus'] instanceof \Illuminate\Http\Client\Response && $poolResponses['bonus']->successful()) {
                                 $bonusJson = $poolResponses['bonus']->json();
-                                $reports = $bonusJson['data'] ?? [];
+                                $personalReports = $bonusJson['data'] ?? [];
                                 $cachedBonus = $bonusJson;
                                 Cache::put($bonusCacheKey . '_stale', $bonusJson, 604800); // 7 days stale cache
                             }
@@ -325,8 +333,8 @@ class DashboardController extends Controller
                         $cycleEnd = \Carbon\Carbon::parse($matrixCache['end_date'])->endOfDay();
                     }
 
-                    if (!empty($reports)) {
-                        $reportsCol = collect($reports);
+                    if (!empty($personalReports)) {
+                        $reportsCol = collect($personalReports);
                         $myReport = $reportsCol->first(function ($item) use ($employee) {
                             return ($item['employee']['id'] ?? 0) == $employee->id;
                         });
@@ -439,7 +447,7 @@ class DashboardController extends Controller
 
                         $status = 'Off';
                         if ($curDate->dayOfWeek >= 1 && $curDate->dayOfWeek <= 5) {
-                            $status = $curDate->isFuture() ? 'Pending' : 'Alpha';
+                            $status = $curDate->isFuture() ? 'Pending' : 'Alpa';
                         }
                         $checkIn = null;
                         $checkOut = null;
@@ -570,7 +578,7 @@ class DashboardController extends Controller
             'check_out' => null,
             'status' => null,
         ];
-        if (!$isAdmin && $user->employee_id) {
+        if ($user->employee_id) {
             $todayKey = now()->toDateString();
             $todayEntry = ($dailyDetails ?? [])[$todayKey] ?? [];
             $todayCheckIn = !empty($todayEntry['check_in']) && $todayEntry['check_in'] !== '-'
@@ -604,7 +612,7 @@ class DashboardController extends Controller
         $myPicketToday = null;
         $todayDayOfWeek = now()->dayOfWeek; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 
-        if (!$isAdmin && $user->employee_id) {
+        if ($user->employee_id) {
             $myPicketSchedules = \App\Models\PicketSchedule::where('employee_id', $user->employee_id)
                 ->with(['picketArea', 'employee'])
                 ->orderBy('day_of_week')
@@ -858,8 +866,48 @@ class DashboardController extends Controller
             $activityLogs = $activityLogs->sortByDesc('time')->take(10)->values();
         }
 
+        $myEmployee = ($employee ?? null) ?: ($user->employee_id ? \App\Models\Employee::find($user->employee_id) : null);
+
+        if ($user->employee_id) {
+            $todayKey = now()->toDateString();
+            $todayEntry = ($dailyDetails ?? [])[$todayKey] ?? [];
+
+            if ($isAdmin && empty($todayEntry) && !empty($reports)) {
+                $adminSelfReport = collect($reports)->first(fn ($r) => (int) ($r['employee']['id'] ?? 0) === (int) $user->employee_id);
+                $todayEntry = $adminSelfReport['daily_details'][$todayKey] ?? [];
+            }
+
+            if ($isAdmin && empty($myTodayAttendance['status'])) {
+                $ci = !empty($todayEntry['check_in']) && $todayEntry['check_in'] !== '-' ? substr((string) $todayEntry['check_in'], 0, 5) : null;
+                $co = !empty($todayEntry['check_out']) && $todayEntry['check_out'] !== '-' ? substr((string) $todayEntry['check_out'], 0, 5) : null;
+                $st = $todayEntry['status'] ?? null;
+
+                if (!$ci || !$co) {
+                    $localSelfAtt = \App\Models\Attendance::where('employee_id', $user->employee_id)->whereDate('date', $todayKey)->first();
+                    if ($localSelfAtt) {
+                        $ci = $ci ?: ($localSelfAtt->clock_in ? substr((string) $localSelfAtt->clock_in, 0, 5) : null);
+                        $co = $co ?: ($localSelfAtt->clock_out ? substr((string) $localSelfAtt->clock_out, 0, 5) : null);
+                        $st = $st ?: ($localSelfAtt->status ?? ($ci ? 'Hadir' : null));
+                    }
+                }
+
+                $myTodayAttendance = [
+                    'check_in' => $ci,
+                    'check_out' => $co,
+                    'status' => $st,
+                ];
+            }
+
+            $myTodayAttendance['shift_name'] = $todayEntry['shift_name'] ?? null;
+            $myTodayAttendance['shift_start'] = !empty($todayEntry['shift_start']) ? substr((string) $todayEntry['shift_start'], 0, 5) : null;
+            $myTodayAttendance['shift_end'] = !empty($todayEntry['shift_end']) ? substr((string) $todayEntry['shift_end'], 0, 5) : null;
+            $myTodayAttendance['is_off'] = in_array(strtolower((string) ($todayEntry['status'] ?? '')), ['off', 'libur'], true);
+            $myTodayAttendance['is_picket'] = !empty($todayEntry['is_picket']);
+        }
+
         return mobile_view('admin.dashboard', compact(
             'isAdmin',
+            'myEmployee',
             'employeeCount',
             'studentCount',
             'classroomCount',

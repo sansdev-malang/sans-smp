@@ -1,28 +1,57 @@
 <x-mobile-layout :title="'Buat Pengumuman'" :subtitle="'Informasi Internal'" :backUrl="route('announcements.index')" :hideBottomNav="true">
     <div class="p-4">
         <form method="POST" action="{{ route('announcements.store') }}" enctype="multipart/form-data"
-              class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-5 space-y-3.5 shadow-2xs">
+              x-data="{ submitting: false }" @submit="submitting = true"
+              class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-5 space-y-4 shadow-2xs">
             @csrf
-            <input type="text" name="title" value="{{ old('title') }}" required placeholder="Judul Pengumuman"
-                   class="w-full h-11 px-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs">
-            <div class="grid grid-cols-2 gap-2">
-                <select name="category" required class="h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
-                    <option value="umum">Umum</option>
-                    <option value="akademik">Akademik</option>
-                    <option value="kepegawaian">Kepegawaian</option>
-                    <option value="penting">Penting</option>
-                </select>
-                <select name="target_audience" required class="h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
-                    <option value="all">Semua Pegawai</option>
-                    <option value="teachers">Guru & Pendidik</option>
-                    <option value="staff">Staf</option>
-                </select>
+
+            <div class="space-y-1.5">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Judul Pengumuman</label>
+                <input type="text" name="title" value="{{ old('title') }}" required placeholder="Contoh: Jadwal Rapat Koordinasi"
+                       class="w-full h-11 px-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#009846]">
+                @error('title') <p class="text-[11px] text-rose-500 font-semibold">{{ $message }}</p> @enderror
             </div>
-            <textarea name="content" rows="6" required placeholder="Tulis isi pengumuman..."
-                      class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs">{{ old('content') }}</textarea>
-            <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-500">
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Kategori</label>
+                    <select name="category" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100">
+                        @foreach(['umum' => 'Umum', 'akademik' => 'Akademik', 'kepegawaian' => 'Kepegawaian', 'penting' => 'Penting'] as $cKey => $cLbl)
+                            <option value="{{ $cKey }}" @selected(old('category', 'umum') === $cKey)>{{ $cLbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Target Penerima</label>
+                    <select name="target_audience" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100">
+                        @foreach(['global' => 'Semua Pegawai', 'teacher' => 'Guru Saja', 'employee' => 'Staf (Non-Guru)', 'management' => 'Manajemen'] as $tKey => $tLbl)
+                            <option value="{{ $tKey }}" @selected(old('target_audience', 'global') === $tKey)>{{ $tLbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Isi Pengumuman</label>
+                <textarea name="content" rows="6" required placeholder="Tulis isi pengumuman secara jelas..."
+                          class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-white leading-relaxed focus:outline-none focus:border-[#009846]">{{ old('content') }}</textarea>
+                @error('content') <p class="text-[11px] text-rose-500 font-semibold">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Lampiran (Opsional &bull; PDF/Gambar)</label>
+                <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"
+                       class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:bg-[#009846]/10 file:text-[#009846] file:font-bold">
+                @error('attachment') <p class="text-[11px] text-rose-500 font-semibold">{{ $message }}</p> @enderror
+            </div>
+
             <input type="hidden" name="is_active" value="1">
-            <button type="submit" class="w-full h-12 rounded-2xl bg-[#009846] text-white text-sm font-extrabold">Terbitkan Pengumuman</button>
+
+            <button type="submit" :disabled="submitting"
+                    class="w-full h-12 rounded-2xl bg-[#009846] text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 active:scale-[0.99] transition-all">
+                <i data-lucide="loader-2" class="w-4 h-4 animate-spin" x-show="submitting" x-cloak></i>
+                <span x-text="submitting ? 'Menerbitkan...' : 'Terbitkan Pengumuman'">Terbitkan Pengumuman</span>
+            </button>
         </form>
     </div>
 </x-mobile-layout>

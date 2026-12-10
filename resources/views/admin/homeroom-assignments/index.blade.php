@@ -433,7 +433,7 @@
                             <!-- 5. Guru / Pendidik -->
                             <div>
                                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Guru / Pendidik <span class="text-rose-500">*</span></label>
-                                <select x-model="formData.employee_id" required
+                                <select x-model="formData.employee_id" data-searchable="true" data-search-placeholder="Ketik nama guru..." required
                                     class="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-900 dark:text-slate-50">
                                     <option value="">-- Pilih Guru / Pendidik --</option>
                                     @foreach($teachers as $t)

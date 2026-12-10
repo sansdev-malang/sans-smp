@@ -95,7 +95,7 @@
                     <select name="day_of_week" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                         @foreach($daysMap as $dN => $dL)<option value="{{ $dN }}">{{ $dL }}</option>@endforeach
                     </select>
-                    <select name="employee_id" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
+                    <select name="employee_id" data-searchable="true" data-search-placeholder="Ketik nama pegawai..." required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                         @foreach($employees as $emp)<option value="{{ $emp->id }}">{{ $emp->name }}</option>@endforeach
                     </select>
                     <div class="grid grid-cols-2 gap-2.5">

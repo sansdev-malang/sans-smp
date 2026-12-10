@@ -97,7 +97,7 @@
                     </div>
                     <div>
                         <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Tukar Dengan Guru</label>
-                        <select name="target_employee_id" required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
+                        <select name="target_employee_id" data-searchable="true" data-search-placeholder="Ketik nama guru pengganti..." required class="w-full h-11 px-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
                             <option value="">-- Pilih Guru Pengganti --</option>
                             @foreach($employees as $emp)
                                 @if($emp->id != auth()->user()->employee_id)

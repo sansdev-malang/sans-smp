@@ -124,7 +124,7 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Hubungkan Pegawai</label>
-                        <select name="employee_id" class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        <select name="employee_id" data-searchable="true" data-search-placeholder="Ketik nama pegawai..." class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                             <option value="">-- Tidak Terhubung --</option>
                             @foreach($employees as $emp)
                                 <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->nuptk_nip_nik ?? 'Tanpa NIP' }})</option>
@@ -172,7 +172,7 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Hubungkan Pegawai</label>
-                        <select name="employee_id" x-model="editUser.employee_id" class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        <select name="employee_id" x-model="editUser.employee_id" data-searchable="true" data-search-placeholder="Ketik nama pegawai..." class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
                             <option value="">-- Tidak Terhubung --</option>
                             @foreach($employees as $emp)
                                 <option value="{{ $emp->id }}">{{ $emp->name }}</option>

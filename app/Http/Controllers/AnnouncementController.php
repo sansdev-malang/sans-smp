@@ -15,7 +15,7 @@ class AnnouncementController extends Controller
     {
         $user = auth()->user();
         
-        $query = Announcement::latest();
+        $query = Announcement::with('creator:id,name')->latest();
 
         // Check if user is NOT an admin
         $isAdmin = in_array($user->role, ['super_admin', 'admin_sd', 'admin_paud', 'admin_smp', 'kepala_sekolah', 'waka']);

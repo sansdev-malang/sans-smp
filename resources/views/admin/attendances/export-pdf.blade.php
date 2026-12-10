@@ -120,7 +120,7 @@
                                     <div class="cell-content text-muted">{{ $detail['check_out'] ?? '-' }}</div>
                                 @elseif($detail['status'] === 'Reward Libur')
                                     <span class="badge-green" style="font-size: 6.5px; font-weight: bold; color: #059669;">OFF</span>
-                                @elseif($detail['status'] === 'Alfa')
+                                @elseif(in_array($detail['status'] ?? '', ['Alpa', 'Alfa', 'Alpha'], true))
                                     <span class="text-red">A</span>
                                     @if(!empty($detail['pending_leave']))
                                         @php

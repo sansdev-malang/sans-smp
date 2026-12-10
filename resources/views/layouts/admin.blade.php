@@ -1107,6 +1107,7 @@
                 });
             }
         </script>
+        @include('partials.searchable-select')
         @stack('scripts')
     </body>
 </html>

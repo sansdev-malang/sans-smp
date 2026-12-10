@@ -1,4 +1,4 @@
-<x-mobile-layout :title="'Pengaturan Akun'" :subtitle="$user->email" :backUrl="route('mobile.menu')">
+<x-mobile-layout :title="'Pengaturan Akun'" :subtitle="$user->email" :backUrl="route('mobile.profile')">
     <div class="p-4 space-y-4">
         <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs">
             @include('profile.partials.update-profile-information-form')
