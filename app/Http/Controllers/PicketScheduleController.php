@@ -165,8 +165,17 @@ class PicketScheduleController extends Controller
             $year = AcademicYear::where('is_active', true)->first();
         }
 
-        $startDate = $year?->start_date ? $year->start_date->format('Y-m-d') : '2026-07-01';
+        $yearStartDate = $year?->start_date ? $year->start_date->format('Y-m-d') : '2026-07-01';
         $endDate = $year?->end_date ? $year->end_date->format('Y-m-d') : '2027-06-30';
+
+        // Pegawai baru atau mutasi masuk tidak boleh terhitung piket sebelum TMT / tanggal mulai tugasnya
+        $employee = Employee::find($validated['employee_id']);
+        $empTaskStart = $employee?->task_start_date
+            ? Carbon::parse($employee->task_start_date)->format('Y-m-d')
+            : null;
+        $startDate = ($empTaskStart && $empTaskStart > $yearStartDate)
+            ? $empTaskStart
+            : $yearStartDate;
 
         $schedule = PicketSchedule::updateOrCreate(
             [
@@ -246,15 +255,19 @@ class PicketScheduleController extends Controller
         $sourceYear = AcademicYear::findOrFail($validated['source_academic_year_id']);
         $targetYear = AcademicYear::findOrFail($validated['target_academic_year_id']);
 
-        $sourceSchedules = PicketSchedule::where(function($q) use ($sourceYear) {
-            $q->where(function($sq) use ($sourceYear) {
-                $sq->whereNull('start_date')
-                   ->orWhere('start_date', '<=', $sourceYear->end_date->format('Y-m-d'));
-            })->where(function($sq) use ($sourceYear) {
-                $sq->whereNull('end_date')
-                   ->orWhere('end_date', '>=', $sourceYear->start_date->format('Y-m-d'));
-            });
-        })->get();
+        $sourceSchedules = PicketSchedule::with('employee')
+            ->whereHas('employee', function ($q) {
+                $q->where('status', '!=', 'Inactive');
+            })
+            ->where(function($q) use ($sourceYear) {
+                $q->where(function($sq) use ($sourceYear) {
+                    $sq->whereNull('start_date')
+                       ->orWhere('start_date', '<=', $sourceYear->end_date->format('Y-m-d'));
+                })->where(function($sq) use ($sourceYear) {
+                    $sq->whereNull('end_date')
+                       ->orWhere('end_date', '>=', $sourceYear->start_date->format('Y-m-d'));
+                });
+            })->get();
 
         if ($sourceSchedules->isEmpty()) {
             return back()->with('error', "Tidak ditemukan jadwal piket pada Tahun Ajaran {$sourceYear->name} untuk disalin.");
@@ -265,19 +278,26 @@ class PicketScheduleController extends Controller
         $clonedCount = 0;
 
         foreach ($sourceSchedules as $src) {
+            $empTaskStart = $src->employee?->task_start_date
+                ? Carbon::parse($src->employee->task_start_date)->format('Y-m-d')
+                : null;
+            $empStartDate = ($empTaskStart && $empTaskStart > $targetStartDate)
+                ? $empTaskStart
+                : $targetStartDate;
+
             PicketSchedule::updateOrCreate(
                 [
                     'picket_area_id' => $src->picket_area_id,
                     'day_of_week' => $src->day_of_week,
                     'employee_id' => $src->employee_id,
-                    'start_date' => $targetStartDate,
+                    'start_date' => $empStartDate,
                     'end_date' => $targetEndDate,
                 ],
                 [
                     'picket_area_id' => $src->picket_area_id,
                     'day_of_week' => $src->day_of_week,
                     'employee_id' => $src->employee_id,
-                    'start_date' => $targetStartDate,
+                    'start_date' => $empStartDate,
                     'end_date' => $targetEndDate,
                 ]
             );
