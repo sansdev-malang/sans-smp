@@ -7,18 +7,19 @@
         <meta name="theme-color" content="#009846">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <meta name="apple-mobile-web-app-title" content="{{ setting('app_name', 'SAANS SMP') }}">
-        <link rel="manifest" href="{{ asset('manifest.json?v=green2') }}">
-        <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
-
-        @if(setting('app_favicon'))
-            <link rel="icon" type="image/x-icon" href="/storage/{{ ltrim(setting('app_favicon'), '/') }}">
-        @endif
-
         @php
             $mobAppName = setting('app_name', 'SAANS SMP');
+            $pwaVer = substr(md5((string) $mobAppName . '|' . (string) (setting('app_favicon') ?: setting('app_logo')) . '|green2'), 0, 10);
         @endphp
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="{{ $mobAppName }}">
+        <link rel="manifest" href="{{ asset('manifest.json?v=' . $pwaVer) }}">
+        <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png?v=' . $pwaVer) }}">
+
+        @if(setting('app_favicon'))
+            <link rel="icon" type="image/x-icon" href="/storage/{{ ltrim(setting('app_favicon'), '/') }}?v={{ $pwaVer }}">
+        @endif
+
         <title>{{ ($title && $title !== $mobAppName) ? ($mobAppName . ' — ' . $title) : $mobAppName }}</title>
 
         <link rel="preconnect" href="https://fonts.googleapis.com">

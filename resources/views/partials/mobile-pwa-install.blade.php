@@ -1,6 +1,7 @@
 @php
     $pwaAppName = setting('app_name', $pwaFallbackName ?? 'SAANS');
-    $pwaIcon = asset('icons/icon-192x192.png');
+    $pwaVer = substr(md5((string) $pwaAppName . '|' . (string) (setting('app_favicon') ?: setting('app_logo')) . '|green2'), 0, 10);
+    $pwaIcon = asset('icons/icon-192x192.png?v=' . $pwaVer);
 @endphp
 
 <style>

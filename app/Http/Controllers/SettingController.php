@@ -126,12 +126,12 @@ class SettingController extends Controller
 
     /**
      * Synchronize PWA icons (192x192, 512x512, maskable) and manifest.json with current app settings.
+     * Prioritizes app_favicon first, falling back to app_logo when missing or undecodable.
      */
     public function syncPwaIconsAndManifest(): void
     {
         try {
             $appName = Setting::get('app_name', config('app.name', 'SAANS SMP'));
-            $logoRelativePath = Setting::get('app_logo');
             $iconDir = public_path('icons');
 
             if (!is_dir($iconDir)) {
@@ -142,53 +142,62 @@ class SettingController extends Controller
                 @chmod($iconDir, 0775);
             }
 
-            if ($logoRelativePath && Storage::disk('public')->exists($logoRelativePath)) {
-                $fullPath = Storage::disk('public')->path($logoRelativePath);
-                $imgData = @file_get_contents($fullPath);
-                $srcImg = $imgData ? @imagecreatefromstring($imgData) : null;
+            $candidates = array_values(array_filter([
+                Setting::get('app_favicon'),
+                Setting::get('app_logo'),
+            ]));
 
-                if ($srcImg) {
-                    $srcW = imagesx($srcImg);
-                    $srcH = imagesy($srcImg);
-                    $sizes = [192, 512];
-
-                    foreach ($sizes as $size) {
-                        // 1. Standard Icon (Any) - Transparent canvas
-                        $destImg = imagecreatetruecolor($size, $size);
-                        imagealphablending($destImg, false);
-                        imagesavealpha($destImg, true);
-                        $transparent = imagecolorallocatealpha($destImg, 255, 255, 255, 127);
-                        imagefilledrectangle($destImg, 0, 0, $size, $size, $transparent);
-
-                        $ratio = min($size / $srcW, $size / $srcH);
-                        $dstW = (int)round($srcW * $ratio);
-                        $dstH = (int)round($srcH * $ratio);
-                        $dstX = (int)round(($size - $dstW) / 2);
-                        $dstY = (int)round(($size - $dstH) / 2);
-
-                        imagecopyresampled($destImg, $srcImg, $dstX, $dstY, 0, 0, $dstW, $dstH, $srcW, $srcH);
-                        @imagepng($destImg, "$iconDir/icon-{$size}x{$size}.png", 9);
-                        imagedestroy($destImg);
-
-                        // 2. Maskable Icon - 80% safe zone with white background for Android adaptive icons
-                        $maskImg = imagecreatetruecolor($size, $size);
-                        $white = imagecolorallocate($maskImg, 255, 255, 255);
-                        imagefilledrectangle($maskImg, 0, 0, $size, $size, $white);
-
-                        $safeSize = (int)round($size * 0.80);
-                        $maskRatio = min($safeSize / $srcW, $safeSize / $srcH);
-                        $mDstW = (int)round($srcW * $maskRatio);
-                        $mDstH = (int)round($srcH * $maskRatio);
-                        $mDstX = (int)round(($size - $mDstW) / 2);
-                        $mDstY = (int)round(($size - $mDstH) / 2);
-
-                        imagecopyresampled($maskImg, $srcImg, $mDstX, $mDstY, 0, 0, $mDstW, $mDstH, $srcW, $srcH);
-                        @imagepng($maskImg, "$iconDir/icon-maskable-{$size}x{$size}.png", 9);
-                        imagedestroy($maskImg);
+            $srcImg = null;
+            foreach ($candidates as $relativePath) {
+                if (Storage::disk('public')->exists($relativePath)) {
+                    $srcImg = $this->createGdImageFromPath(Storage::disk('public')->path($relativePath));
+                    if ($srcImg) {
+                        break;
                     }
-
-                    imagedestroy($srcImg);
                 }
+            }
+
+            if ($srcImg) {
+                $srcW = imagesx($srcImg);
+                $srcH = imagesy($srcImg);
+                $sizes = [192, 512];
+
+                foreach ($sizes as $size) {
+                    // 1. Standard Icon (Any) - Transparent canvas
+                    $destImg = imagecreatetruecolor($size, $size);
+                    imagealphablending($destImg, false);
+                    imagesavealpha($destImg, true);
+                    $transparent = imagecolorallocatealpha($destImg, 255, 255, 255, 127);
+                    imagefilledrectangle($destImg, 0, 0, $size, $size, $transparent);
+
+                    $ratio = min($size / $srcW, $size / $srcH);
+                    $dstW = (int)round($srcW * $ratio);
+                    $dstH = (int)round($srcH * $ratio);
+                    $dstX = (int)round(($size - $dstW) / 2);
+                    $dstY = (int)round(($size - $dstH) / 2);
+
+                    imagecopyresampled($destImg, $srcImg, $dstX, $dstY, 0, 0, $dstW, $dstH, $srcW, $srcH);
+                    @imagepng($destImg, "$iconDir/icon-{$size}x{$size}.png", 9);
+                    imagedestroy($destImg);
+
+                    // 2. Maskable Icon - 80% safe zone with white background for Android adaptive icons
+                    $maskImg = imagecreatetruecolor($size, $size);
+                    $white = imagecolorallocate($maskImg, 255, 255, 255);
+                    imagefilledrectangle($maskImg, 0, 0, $size, $size, $white);
+
+                    $safeSize = (int)round($size * 0.80);
+                    $maskRatio = min($safeSize / $srcW, $safeSize / $srcH);
+                    $mDstW = (int)round($srcW * $maskRatio);
+                    $mDstH = (int)round($srcH * $maskRatio);
+                    $mDstX = (int)round(($size - $mDstW) / 2);
+                    $mDstY = (int)round(($size - $mDstH) / 2);
+
+                    imagecopyresampled($maskImg, $srcImg, $mDstX, $mDstY, 0, 0, $mDstW, $mDstH, $srcW, $srcH);
+                    @imagepng($maskImg, "$iconDir/icon-maskable-{$size}x{$size}.png", 9);
+                    imagedestroy($maskImg);
+                }
+
+                imagedestroy($srcImg);
             }
 
             // Update public/manifest.json
@@ -237,6 +246,71 @@ class SettingController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Gagal sinkronisasi PWA icons & manifest: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Decode an image file (including PNG payloads inside .ico containers) into a GD image resource.
+     */
+    private function createGdImageFromPath(string $fullPath): mixed
+    {
+        $imgData = @file_get_contents($fullPath);
+        if (!$imgData) {
+            return null;
+        }
+
+        $img = @imagecreatefromstring($imgData);
+        if ($img) {
+            return $img;
+        }
+
+        // Extract the highest-resolution embedded PNG frame from modern .ico containers
+        $pngSig = "\x89PNG\r\n\x1a\n";
+        if (strlen($imgData) >= 6 && str_contains($imgData, $pngSig)) {
+            $bestImg = null;
+            $bestPixels = 0;
+
+            $header = @unpack('vreserved/vtype/vcount', substr($imgData, 0, 6));
+            if ($header && ($header['reserved'] ?? null) === 0 && ($header['type'] ?? null) === 1 && ($header['count'] ?? 0) > 0 && ($header['count'] ?? 0) <= 64) {
+                $count = (int) $header['count'];
+                for ($i = 0; $i < $count; $i++) {
+                    $entryOffset = 6 + ($i * 16);
+                    if ($entryOffset + 16 > strlen($imgData)) {
+                        break;
+                    }
+                    $entry = @unpack('Cwidth/Cheight/Ccolors/Creserved/vplanes/vbpp/Vsize/Voffset', substr($imgData, $entryOffset, 16));
+                    if (!$entry) {
+                        continue;
+                    }
+                    $slice = substr($imgData, (int) $entry['offset'], (int) $entry['size']);
+                    if (str_starts_with($slice, $pngSig)) {
+                        $candidate = @imagecreatefromstring($slice);
+                        if ($candidate) {
+                            $pixels = imagesx($candidate) * imagesy($candidate);
+                            if ($pixels > $bestPixels) {
+                                if ($bestImg) {
+                                    imagedestroy($bestImg);
+                                }
+                                $bestImg = $candidate;
+                                $bestPixels = $pixels;
+                            } else {
+                                imagedestroy($candidate);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ($bestImg) {
+                return $bestImg;
+            }
+
+            $offset = strpos($imgData, $pngSig);
+            if ($offset !== false) {
+                return @imagecreatefromstring(substr($imgData, $offset)) ?: null;
+            }
+        }
+
+        return null;
     }
 
     /**
