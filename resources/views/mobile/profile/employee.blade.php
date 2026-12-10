@@ -171,15 +171,21 @@
                 </div>
             </section>
 
-            <button type="submit" :disabled="saving"
-                    :class="saving ? 'opacity-85 cursor-wait' : 'hover:bg-emerald-700 active:scale-[0.99]'"
-                    class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold shadow-xs transition flex items-center justify-center gap-2">
-                <svg x-show="saving" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-                </svg>
-                <span x-text="saving ? 'Menyimpan Biodata...' : 'Simpan Biodata'">Simpan Biodata</span>
-            </button>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <a href="{{ route('mobile.profile') }}"
+                   class="h-12 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-extrabold flex items-center justify-center active:scale-[0.98] transition-transform">
+                    Batal
+                </a>
+                <button type="submit" :disabled="saving"
+                        :class="saving ? 'opacity-85 cursor-wait' : 'hover:bg-[#007d3a] active:scale-[0.98]'"
+                        class="h-12 rounded-2xl bg-[#009846] text-white text-xs font-extrabold shadow-lg shadow-[#009846]/25 transition flex items-center justify-center gap-2">
+                    <svg x-show="saving" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                    </svg>
+                    <span x-text="saving ? 'Menyimpan...' : 'Simpan Biodata'">Simpan Biodata</span>
+                </button>
+            </div>
         </form>
 
     </div>
