@@ -16,7 +16,10 @@
             <link rel="icon" type="image/x-icon" href="/storage/{{ ltrim(setting('app_favicon'), '/') }}">
         @endif
 
-        <title>{{ setting('app_name', 'SAANS SMP') }} — {{ $title }}</title>
+        @php
+            $mobAppName = setting('app_name', 'SAANS SMP');
+        @endphp
+        <title>{{ ($title && $title !== $mobAppName) ? ($mobAppName . ' — ' . $title) : $mobAppName }}</title>
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -503,6 +506,13 @@
                             const nextSync = doc.querySelector(`[data-ajax-sync="${key}"]`);
                             if (nextSync) curSync.innerHTML = nextSync.innerHTML;
                         });
+                        if (doc.title) document.title = doc.title;
+                        const nextTitle = doc.getElementById('mobile-header-title');
+                        const curTitle = document.getElementById('mobile-header-title');
+                        if (nextTitle && curTitle) {
+                            curTitle.textContent = nextTitle.textContent;
+                            curTitle.dataset.origTitle = nextTitle.textContent;
+                        }
                         const nextSub = doc.getElementById('mobile-header-subtitle');
                         const curSub = document.getElementById('mobile-header-subtitle');
                         if (nextSub && curSub) {
