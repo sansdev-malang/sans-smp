@@ -184,7 +184,7 @@
     @if(file_exists(public_path('sw.js')))
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('{{ asset('sw.js') }}').catch(function () {});
+            navigator.serviceWorker.register('{{ asset('sw.js?v=' . $pwaVer) }}', { updateViaCache: 'none' }).catch(function () {});
         });
     }
     @endif

@@ -243,6 +243,23 @@ class SettingController extends Controller
             ];
 
             @file_put_contents($manifestPath, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            // Bump Service Worker cache version so clients drop stale icon/manifest caches immediately
+            $swPath = public_path('sw.js');
+            if (is_file($swPath) && is_writable($swPath)) {
+                $swContent = @file_get_contents($swPath);
+                if (is_string($swContent) && $swContent !== '') {
+                    $updatedSw = preg_replace(
+                        "/const\\s+CACHE_NAME\\s*=\\s*'([^']+?)-v[^']+';/",
+                        "const CACHE_NAME = '$1-v{$version}';",
+                        $swContent,
+                        1
+                    );
+                    if (is_string($updatedSw) && $updatedSw !== $swContent) {
+                        @file_put_contents($swPath, $updatedSw);
+                    }
+                }
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Gagal sinkronisasi PWA icons & manifest: " . $e->getMessage());
         }
