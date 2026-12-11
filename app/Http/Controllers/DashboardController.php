@@ -275,55 +275,66 @@ class DashboardController extends Controller
                 $cycleStart = null;
                 $cycleEnd = null;
                 try {
-                    $cutoffDate = (int) \App\Models\Setting::get('payroll_cutoff_date', 26);
-                    $todayDate = now();
+                    $cutoffDate = (int) \App\Models\Setting::get('payroll_cutoff_date', 25);
+                    $todayDate = now('Asia/Jakarta');
                     $month = $todayDate->day > $cutoffDate ? $todayDate->copy()->startOfMonth()->addMonth()->format('Y-m') : $todayDate->format('Y-m');
-                    $bonusCacheKey = 'hrd_bonus_' . $schoolUnitId . '_' . $month;
-                    $matrixCacheKey = 'hrd_att_matrix_' . $schoolUnitId . '_' . $month;
+                    $unitSlug = strtolower((string) config('app.school_unit', 'smp'));
+                    $bonusCacheKey = 'hrd_bonus_emp_' . $schoolUnitId . '_' . $month . '_' . $employee->id;
+                    $matrixCacheKey = 'hrd_att_matrix_emp_' . $schoolUnitId . '_' . $month . '_' . $employee->id;
+                    $legacyBonusCacheKey = 'hrd_bonus_' . $schoolUnitId . '_' . $month;
+                    $legacyMatrixCacheKey = 'hrd_att_matrix_' . $schoolUnitId . '_' . $month;
 
-                    $cachedBonus = Cache::get($bonusCacheKey) ?? Cache::get($bonusCacheKey . '_stale') ?? [];
-                    $matrixCache = Cache::get($matrixCacheKey) ?? Cache::get($matrixCacheKey . '_stale') ?? [];
+                    $cachedBonus = null;
+                    $matrixCache = null;
+
+                    // Selalu tarik data live HRD per pegawai untuk bulan aktif agar jam masuk/pulang mesin langsung tampil di Beranda;
+                    // stale cache hanya dipakai sebagai fallback jika koneksi HRD gagal.
+                    try {
+                        $poolResponses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $unitSlug, $month, $employee) {
+                            return [
+                                'bonus' => $pool->as('bonus')->timeout(8.0)->withHeaders([
+                                    'X-API-TOKEN' => config('app.hrd_api_token')
+                                ])->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
+                                    'school_unit_id' => $schoolUnitId,
+                                    'unit_id' => $unitSlug,
+                                    'month' => $month,
+                                    'employee_id' => $employee->id,
+                                ]),
+                                'matrix' => $pool->as('matrix')->timeout(8.0)->withHeaders([
+                                    'X-API-TOKEN' => config('app.hrd_api_token')
+                                ])->get(rtrim($hrdUrl, '/') . '/api/attendance-matrix', [
+                                    'school_unit_id' => $schoolUnitId,
+                                    'unit_id' => $unitSlug,
+                                    'month' => $month,
+                                    'employee_id' => $employee->id,
+                                ]),
+                            ];
+                        });
+
+                        if (isset($poolResponses['bonus']) && $poolResponses['bonus'] instanceof \Illuminate\Http\Client\Response && $poolResponses['bonus']->successful()) {
+                            $cachedBonus = $poolResponses['bonus']->json();
+                            Cache::put($bonusCacheKey . '_stale', $cachedBonus, 604800);
+                        }
+
+                        if (isset($poolResponses['matrix']) && $poolResponses['matrix'] instanceof \Illuminate\Http\Client\Response && $poolResponses['matrix']->successful()) {
+                            $matrixCache = $poolResponses['matrix']->json();
+                            Cache::put($matrixCacheKey . '_stale', $matrixCache, 604800);
+                            if (isset($matrixCache['cutoff_date'])) {
+                                \App\Models\Setting::set('payroll_cutoff_date', $matrixCache['cutoff_date']);
+                            }
+                        }
+                    } catch (\Exception $e) {
+                        // Fallback ke stale cache di bawah
+                    }
+
+                    if (empty($cachedBonus)) {
+                        $cachedBonus = Cache::get($bonusCacheKey . '_stale') ?? Cache::get($legacyBonusCacheKey . '_stale') ?? [];
+                    }
+                    if (empty($matrixCache)) {
+                        $matrixCache = Cache::get($matrixCacheKey . '_stale') ?? Cache::get($legacyMatrixCacheKey . '_stale') ?? [];
+                    }
 
                     $personalReports = is_array($cachedBonus) && isset($cachedBonus['data']) ? $cachedBonus['data'] : (is_array($cachedBonus) ? $cachedBonus : []);
-
-                    // Jika salah satu cache kosong, lakukan penarikan live secara paralel dengan timeout 8s
-                    if (empty($personalReports) || empty($matrixCache)) {
-                        try {
-                            $poolResponses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($hrdUrl, $schoolUnitId, $month) {
-                                return [
-                                    'bonus' => $pool->as('bonus')->timeout(8.0)->withHeaders([
-                                        'X-API-TOKEN' => config('app.hrd_api_token')
-                                    ])->get(rtrim($hrdUrl, '/') . '/api/bonus-reports', [
-                                        'school_unit_id' => $schoolUnitId,
-                                        'unit_id' => strtolower(config('app.school_unit', 'smp')),
-                                        'month' => $month
-                                    ]),
-                                    'matrix' => $pool->as('matrix')->timeout(8.0)->withHeaders([
-                                        'X-API-TOKEN' => config('app.hrd_api_token')
-                                    ])->get(rtrim($hrdUrl, '/') . '/api/attendance-matrix', [
-                                        'school_unit_id' => $schoolUnitId,
-                                        'unit_id' => strtolower(config('app.school_unit', 'smp')),
-                                        'month' => $month
-                                    ]),
-                                ];
-                            });
-
-                            if (isset($poolResponses['bonus']) && $poolResponses['bonus'] instanceof \Illuminate\Http\Client\Response && $poolResponses['bonus']->successful()) {
-                                $bonusJson = $poolResponses['bonus']->json();
-                                $personalReports = $bonusJson['data'] ?? [];
-                                $cachedBonus = $bonusJson;
-                                Cache::put($bonusCacheKey . '_stale', $bonusJson, 604800); // 7 days stale cache
-                            }
-
-                            if (isset($poolResponses['matrix']) && $poolResponses['matrix'] instanceof \Illuminate\Http\Client\Response && $poolResponses['matrix']->successful()) {
-                                $matrixJson = $poolResponses['matrix']->json();
-                                $matrixCache = $matrixJson;
-                                Cache::put($matrixCacheKey . '_stale', $matrixJson, 604800); // 7 days stale cache
-                            }
-                        } catch (\Exception $e) {
-                            // Ignore error
-                        }
-                    }
 
                     if (!empty($cachedBonus['start_date']) && !empty($cachedBonus['end_date'])) {
                         $cycleStart = \Carbon\Carbon::parse($cachedBonus['start_date'])->startOfDay();
@@ -341,15 +352,17 @@ class DashboardController extends Controller
                     }
 
                     // Also merge matrix cache daily details if available
+                    $matrixData = is_array($matrixCache) && isset($matrixCache['data']) ? $matrixCache['data'] : (is_array($matrixCache) ? $matrixCache : []);
+                    $matrixEmp = collect($matrixData)->first(function ($item) use ($employee) {
+                        return ($item['employee']['id'] ?? 0) == $employee->id;
+                    });
                     if ($myReport) {
-                        $matrixData = is_array($matrixCache) && isset($matrixCache['data']) ? $matrixCache['data'] : (is_array($matrixCache) ? $matrixCache : []);
-                        $matrixEmp = collect($matrixData)->first(function ($item) use ($employee) {
-                            return ($item['employee']['id'] ?? 0) == $employee->id;
-                        });
                         if ($matrixEmp && !empty($matrixEmp['daily_details'])) {
                             $bonusDaily = $myReport['daily_details'] ?? [];
                             $myReport['daily_details'] = array_replace($bonusDaily, $matrixEmp['daily_details']);
                         }
+                    } elseif ($matrixEmp) {
+                        $myReport = $matrixEmp;
                     }
                 } catch (\Exception $e) {
                     // Fallback silently
@@ -579,7 +592,7 @@ class DashboardController extends Controller
             'status' => null,
         ];
         if ($user->employee_id) {
-            $todayKey = now()->toDateString();
+            $todayKey = now('Asia/Jakarta')->toDateString();
             $todayEntry = ($dailyDetails ?? [])[$todayKey] ?? [];
             $todayCheckIn = !empty($todayEntry['check_in']) && $todayEntry['check_in'] !== '-'
                 ? substr((string) $todayEntry['check_in'], 0, 5)
@@ -596,8 +609,16 @@ class DashboardController extends Controller
                 if ($localTodayAtt) {
                     $todayCheckIn = $todayCheckIn ?: ($localTodayAtt->clock_in ? substr((string) $localTodayAtt->clock_in, 0, 5) : null);
                     $todayCheckOut = $todayCheckOut ?: ($localTodayAtt->clock_out ? substr((string) $localTodayAtt->clock_out, 0, 5) : null);
-                    $todayStatus = $todayStatus ?: ($localTodayAtt->status ?? ($todayCheckIn ? 'Hadir' : null));
+                    if ($todayCheckIn && in_array(strtolower(trim((string) $todayStatus)), ['', 'off', 'libur', 'alpa', 'alfa', 'pending'], true)) {
+                        $todayStatus = $localTodayAtt->status ?: 'Hadir';
+                    } else {
+                        $todayStatus = $todayStatus ?: ($localTodayAtt->status ?? ($todayCheckIn ? 'Hadir' : null));
+                    }
                 }
+            }
+
+            if ($todayCheckIn && in_array(strtolower(trim((string) $todayStatus)), ['', 'off', 'libur', 'alpa', 'alfa', 'pending'], true)) {
+                $todayStatus = 'Hadir';
             }
 
             $myTodayAttendance = [
@@ -869,39 +890,58 @@ class DashboardController extends Controller
         $myEmployee = ($employee ?? null) ?: ($user->employee_id ? \App\Models\Employee::find($user->employee_id) : null);
 
         if ($user->employee_id) {
-            $todayKey = now()->toDateString();
+            $todayKey = now('Asia/Jakarta')->toDateString();
             $todayEntry = ($dailyDetails ?? [])[$todayKey] ?? [];
 
-            if ($isAdmin && empty($todayEntry) && !empty($reports)) {
+            if ($isAdmin && !empty($reports)) {
                 $adminSelfReport = collect($reports)->first(fn ($r) => (int) ($r['employee']['id'] ?? 0) === (int) $user->employee_id);
-                $todayEntry = $adminSelfReport['daily_details'][$todayKey] ?? [];
+                $adminTodayEntry = $adminSelfReport['daily_details'][$todayKey] ?? [];
+                if (!empty($adminTodayEntry)) {
+                    $todayEntry = array_merge($todayEntry, array_filter($adminTodayEntry, fn ($v) => $v !== null && $v !== ''));
+                }
             }
 
-            if ($isAdmin && empty($myTodayAttendance['status'])) {
-                $ci = !empty($todayEntry['check_in']) && $todayEntry['check_in'] !== '-' ? substr((string) $todayEntry['check_in'], 0, 5) : null;
-                $co = !empty($todayEntry['check_out']) && $todayEntry['check_out'] !== '-' ? substr((string) $todayEntry['check_out'], 0, 5) : null;
-                $st = $todayEntry['status'] ?? null;
+            $ci = $myTodayAttendance['check_in'] ?? null;
+            $co = $myTodayAttendance['check_out'] ?? null;
+            $st = $myTodayAttendance['status'] ?? null;
 
-                if (!$ci || !$co) {
-                    $localSelfAtt = \App\Models\Attendance::where('employee_id', $user->employee_id)->whereDate('date', $todayKey)->first();
-                    if ($localSelfAtt) {
-                        $ci = $ci ?: ($localSelfAtt->clock_in ? substr((string) $localSelfAtt->clock_in, 0, 5) : null);
-                        $co = $co ?: ($localSelfAtt->clock_out ? substr((string) $localSelfAtt->clock_out, 0, 5) : null);
+            if (!$ci && !empty($todayEntry['check_in']) && $todayEntry['check_in'] !== '-') {
+                $ci = substr((string) $todayEntry['check_in'], 0, 5);
+            }
+            if (!$co && !empty($todayEntry['check_out']) && $todayEntry['check_out'] !== '-') {
+                $co = substr((string) $todayEntry['check_out'], 0, 5);
+            }
+            if (!empty($todayEntry['status']) && (empty($st) || ($ci && in_array(strtolower(trim((string) $st)), ['off', 'libur', 'alpa', 'alfa', 'pending'], true)))) {
+                $st = $todayEntry['status'];
+            }
+
+            if ($isAdmin && (!$ci || !$co)) {
+                $localSelfAtt = \App\Models\Attendance::where('employee_id', $user->employee_id)->whereDate('date', $todayKey)->first();
+                if ($localSelfAtt) {
+                    $ci = $ci ?: ($localSelfAtt->clock_in ? substr((string) $localSelfAtt->clock_in, 0, 5) : null);
+                    $co = $co ?: ($localSelfAtt->clock_out ? substr((string) $localSelfAtt->clock_out, 0, 5) : null);
+                    if ($ci && in_array(strtolower(trim((string) $st)), ['', 'off', 'libur', 'alpa', 'alfa', 'pending'], true)) {
+                        $st = $localSelfAtt->status ?: 'Hadir';
+                    } else {
                         $st = $st ?: ($localSelfAtt->status ?? ($ci ? 'Hadir' : null));
                     }
                 }
-
-                $myTodayAttendance = [
-                    'check_in' => $ci,
-                    'check_out' => $co,
-                    'status' => $st,
-                ];
             }
+
+            if ($ci && in_array(strtolower(trim((string) $st)), ['', 'off', 'libur', 'alpa', 'alfa', 'pending'], true)) {
+                $st = 'Hadir';
+            }
+
+            $myTodayAttendance = [
+                'check_in' => $ci,
+                'check_out' => $co,
+                'status' => $st,
+            ];
 
             $myTodayAttendance['shift_name'] = $todayEntry['shift_name'] ?? null;
             $myTodayAttendance['shift_start'] = !empty($todayEntry['shift_start']) ? substr((string) $todayEntry['shift_start'], 0, 5) : null;
             $myTodayAttendance['shift_end'] = !empty($todayEntry['shift_end']) ? substr((string) $todayEntry['shift_end'], 0, 5) : null;
-            $myTodayAttendance['is_off'] = in_array(strtolower((string) ($todayEntry['status'] ?? '')), ['off', 'libur'], true);
+            $myTodayAttendance['is_off'] = empty($ci) && in_array(strtolower((string) ($st ?? '')), ['off', 'libur'], true);
             $myTodayAttendance['is_picket'] = !empty($todayEntry['is_picket']);
         }
 
