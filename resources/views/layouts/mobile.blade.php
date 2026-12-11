@@ -579,6 +579,7 @@
         @if(session('info'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Info', @json(session('info')), 'info'));</script>@endif
         @include('partials.searchable-select')
         @include('partials.photo-popup')
+        @include('partials.evaluation-consent-modal')
         @include('partials.mobile-pwa-install', ['pwaFallbackName' => 'SAANS SMP'])
     </body>
 </html>

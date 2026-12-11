@@ -1504,6 +1504,72 @@ class HrdApiController extends Controller
     }
 
     /**
+     * Sync employee evaluation / coaching note from central HRD.
+     */
+    public function syncEmployeeEvaluations(Request $request)
+    {
+        $action = $request->input('action', 'upsert');
+        $hrdEvalId = (int) $request->input('hrd_evaluation_id');
+        if ($hrdEvalId <= 0) {
+            return response()->json(['success' => false, 'message' => 'Missing hrd_evaluation_id'], 422);
+        }
+
+        if ($action === 'delete') {
+            $existing = \App\Models\EmployeeEvaluation::where('hrd_evaluation_id', $hrdEvalId)->first();
+            if ($existing) {
+                \Illuminate\Support\Facades\Cache::forget('emp_eval_sync_' . $existing->employee_id);
+                $existing->delete();
+            }
+            return response()->json(['success' => true, 'message' => 'Evaluation deleted.']);
+        }
+
+        $empId = (int) $request->input('employee_id');
+        $emp = Employee::find($empId);
+        if (! $emp && $request->filled('employee_email')) {
+            $emp = Employee::where('email', $request->input('employee_email'))->first();
+            if ($emp) {
+                $empId = (int) $emp->id;
+            }
+        }
+
+        if (! $emp || $empId <= 0) {
+            return response()->json(['success' => false, 'message' => 'Employee not found in unit.'], 404);
+        }
+
+        $attrs = [
+            'employee_id' => $empId,
+            'employee_email' => $request->input('employee_email') ?: $emp->email,
+            'evaluation_date' => $request->input('evaluation_date') ?: now()->toDateString(),
+            'case_title' => (string) $request->input('case_title', '-'),
+            'evaluation_result' => (string) $request->input('evaluation_result', '-'),
+            'follow_up' => (string) $request->input('follow_up', '-'),
+            'status' => (string) $request->input('status', 'monitoring'),
+            'creator_name' => (string) $request->input('creator_name', 'HRD'),
+        ];
+
+        $incomingAck = $request->input('acknowledged_at');
+        if (! empty($incomingAck)) {
+            $attrs['acknowledged_at'] = Carbon::parse($incomingAck);
+            $attrs['acknowledged_by_name'] = $request->input('acknowledged_by_name');
+            $attrs['synced_back_at'] = now();
+        } else {
+            $attrs['acknowledged_at'] = null;
+            $attrs['acknowledged_by_user_id'] = null;
+            $attrs['acknowledged_by_name'] = null;
+            $attrs['synced_back_at'] = null;
+        }
+
+        \App\Models\EmployeeEvaluation::updateOrCreate(
+            ['hrd_evaluation_id' => $hrdEvalId],
+            $attrs
+        );
+
+        \Illuminate\Support\Facades\Cache::forget('emp_eval_sync_' . $empId);
+
+        return response()->json(['success' => true, 'message' => 'Evaluation synced successfully.']);
+    }
+
+    /**
      * Invalidate dashboard performance caches on sync events.
      */
     protected function invalidateDashboardCache()

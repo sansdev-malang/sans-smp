@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\DetectMobileUi::class,
             \App\Http\Middleware\EnsureEmployeeAccountActive::class,
+            \App\Http\Middleware\EnsureEmployeeEvaluationAcknowledged::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

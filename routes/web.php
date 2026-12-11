@@ -380,6 +380,9 @@ Route::middleware(['auth', 'verified', 'role:super_admin,employee,admin_sd,admin
 
         return redirect($notification->data['url'] ?? url('/dashboard'));
     })->name('notifications.read');
+
+    // Employee HRD Evaluation Acknowledgement
+    Route::post('employee-evaluations/{evaluation}/acknowledge', [\App\Http\Controllers\EmployeeEvaluationController::class, 'acknowledge'])->name('employee-evaluations.acknowledge');
 });
 
 // REST API for HRD Central Aggregator Integration
@@ -408,6 +411,7 @@ Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::post('sync/announcements', [\App\Http\Controllers\Api\HrdApiController::class, 'syncAnnouncements']);
     Route::post('sync/payslips', [\App\Http\Controllers\Api\HrdApiController::class, 'syncPayslip']);
     Route::post('sync/leave-types', [\App\Http\Controllers\Api\HrdApiController::class, 'syncLeaveType']);
+    Route::post('sync/employee-evaluations', [\App\Http\Controllers\Api\HrdApiController::class, 'syncEmployeeEvaluations']);
     Route::get('leave-requests', [\App\Http\Controllers\Api\HrdApiController::class, 'leaveRequests']);
     Route::post('leave-requests/decision', [\App\Http\Controllers\Api\HrdApiController::class, 'leaveDecision']);
     Route::post('leave-requests/from-hrd', [\App\Http\Controllers\Api\HrdApiController::class, 'storeLeaveFromHrd']);
