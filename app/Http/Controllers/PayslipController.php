@@ -52,13 +52,40 @@ class PayslipController extends Controller
                 // Ignore connection errors cleanly
             }
 
-            $employees = Employee::with('employeeType')->get()->map(function ($emp) use ($payslips) {
-                $emp->payslip_url = $payslips[$emp->id]['file_url'] ?? null;
-                $emp->original_filename = $payslips[$emp->id]['original_filename'] ?? null;
-                $emp->attachment_url = $payslips[$emp->id]['attachment_url'] ?? null;
-                $emp->original_attachment_name = $payslips[$emp->id]['original_attachment_name'] ?? null;
-                return $emp;
-            })->sortBy('name');
+            $employees = Employee::with('employeeType')
+                ->get()
+                ->filter(function ($emp) use ($payslips, $month) {
+                    $hasSlip = !empty($payslips[$emp->id]['file_url']) || !empty($payslips[$emp->id]['attachment_url']);
+                    $notes = trim((string) ($emp->notes ?? ''));
+
+                    if (preg_match('/\[Mutasi\]\s+Dipindahkan\b.*?\bper\s+(\d{2})-(\d{2})-(\d{4})/i', $notes, $m)) {
+                        $mutationMonth = "{$m[3]}-{$m[2]}";
+                        if ($month >= $mutationMonth) {
+                            return false;
+                        }
+                        return $hasSlip;
+                    }
+
+                    if (str_starts_with($notes, '[Mutasi] Dipindahkan')) {
+                        return false;
+                    }
+
+                    $statusLower = strtolower(trim((string) ($emp->status ?? 'active')));
+                    if (in_array($statusLower, ['inactive', 'nonaktif', '0', 'false'], true)) {
+                        return $hasSlip;
+                    }
+
+                    return true;
+                })
+                ->map(function ($emp) use ($payslips) {
+                    $emp->payslip_url = $payslips[$emp->id]['file_url'] ?? null;
+                    $emp->original_filename = $payslips[$emp->id]['original_filename'] ?? null;
+                    $emp->attachment_url = $payslips[$emp->id]['attachment_url'] ?? null;
+                    $emp->original_attachment_name = $payslips[$emp->id]['original_attachment_name'] ?? null;
+                    return $emp;
+                })
+                ->sortBy('name')
+                ->values();
         } else {
             if ($user?->employee_id) {
                 $myEmployee = Employee::with('employeeType')->find($user->employee_id);
