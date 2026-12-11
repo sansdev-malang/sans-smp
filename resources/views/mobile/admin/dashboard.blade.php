@@ -158,6 +158,8 @@
             @endif
         </section>
 
+        @include('partials.mobile-pwa-card', ['pwaFallbackName' => 'SAANS SMP'])
+
         @if($emp)
             <!-- PRESENSI HARIAN CARD -->
             <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-3.5">
