@@ -8,6 +8,9 @@
         $empObj = $loggedUser?->employee;
         $empNameDisplay = $empObj?->name ?? $loggedUser?->name ?? 'Pegawai';
         $empPosDisplay = $empObj?->position ?? ($empObj?->employeeType?->name ?? null);
+        $empNiyDisplay = $empObj?->niy ?? null;
+        $empPhotoUrl = $empObj?->photo_url ?? null;
+        $unitCodeLabel = strtoupper((string) config('app.school_unit', 'UNIT'));
     @endphp
     <style>
         html.hrd-eval-locked, body.hrd-eval-locked {
@@ -49,32 +52,45 @@
          aria-labelledby="hrd-eval-lock-title"
          class="text-left select-none">
         <div class="hrd-eval-lock-shell bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
-            <!-- FORMAL INSTITUTIONAL HEADER -->
-            <div class="shrink-0 px-5 sm:px-6 py-4 bg-slate-900 dark:bg-zinc-950 text-white border-b border-slate-800">
+            <!-- PROFILE HEADER WITH PHOTO -->
+            <div class="shrink-0 px-5 sm:px-6 py-4 bg-slate-50/90 dark:bg-zinc-950/80 border-b border-slate-200 dark:border-zinc-800 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#009846] dark:text-emerald-400">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                         Divisi HRD &bull; Pembinaan Pegawai
                     </span>
-                    @if($pendingTotal > 1)
-                        <span class="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[10px] font-bold">
-                            Catatan 1 dari {{ $pendingTotal }}
-                        </span>
-                    @endif
-                </div>
-                <h2 id="hrd-eval-lock-title" class="text-base sm:text-lg font-bold tracking-tight mt-1.5 text-white">
-                    Informasi Hasil Pembinaan Mandiri
-                </h2>
-                <div class="mt-2 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                    <div class="truncate">
-                        <span class="font-semibold text-white">{{ $empNameDisplay }}</span>
-                        @if($empPosDisplay)
-                            <span class="text-slate-400"> &bull; {{ $empPosDisplay }}</span>
+                    <div class="flex items-center gap-1.5">
+                        @if($pendingTotal > 1)
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                                1 / {{ $pendingTotal }}
+                            </span>
                         @endif
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $isResolvedStatus ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#009846] dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' }}">
+                            {{ \App\Models\EmployeeEvaluation::STATUSES[$currentEval->status] ?? $currentEval->status }}
+                        </span>
                     </div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $isResolvedStatus ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30' }}">
-                        {{ \App\Models\EmployeeEvaluation::STATUSES[$currentEval->status] ?? $currentEval->status }}
-                    </span>
+                </div>
+
+                <div class="flex items-center gap-3.5 min-w-0">
+                    @if(!empty($empPhotoUrl))
+                        <img src="{{ $empPhotoUrl }}" alt="Foto {{ $empNameDisplay }}"
+                             class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-200 dark:border-zinc-700 shadow-2xs shrink-0">
+                    @else
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#009846]/12 text-[#009846] dark:text-emerald-400 font-extrabold text-base flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/40">
+                            {{ strtoupper(substr((string) $empNameDisplay, 0, 2)) }}
+                        </div>
+                    @endif
+                    <div class="min-w-0">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-[9.5px] font-extrabold uppercase">
+                            Unit {{ $unitCodeLabel }}
+                        </span>
+                        <h2 id="hrd-eval-lock-title" class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate mt-0.5">
+                            {{ $empNameDisplay }}
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                            {{ $empNiyDisplay ? 'NIY: ' . $empNiyDisplay . ($empPosDisplay ? ' • ' : '') : '' }}{{ $empPosDisplay ?? '' }}
+                        </p>
+                    </div>
                 </div>
             </div>
 
