@@ -11,6 +11,11 @@
         $empNiyDisplay = $empObj?->niy ?? null;
         $empPhotoUrl = $empObj?->photo_url ?? null;
         $unitCodeLabel = strtoupper((string) config('app.school_unit', 'UNIT'));
+        $cleanInitName = trim((string) explode(',', (string) $empNameDisplay)[0]);
+        $initWords = preg_split('/\s+/u', $cleanInitName, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $empInitials = count($initWords) >= 2
+            ? strtoupper(mb_substr($initWords[0], 0, 1) . mb_substr($initWords[1], 0, 1))
+            : strtoupper(mb_substr($cleanInitName !== '' ? $cleanInitName : 'PG', 0, 2));
     @endphp
     <style>
         html.hrd-eval-locked, body.hrd-eval-locked {
@@ -44,6 +49,33 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
+        @keyframes hrdEvalPulseRing {
+            0% { transform: scale(0.95); opacity: 0.75; }
+            70%, 100% { transform: scale(2.15); opacity: 0; }
+        }
+        .hrd-eval-pulse-dot {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 8px;
+            height: 8px;
+            flex-shrink: 0;
+        }
+        .hrd-eval-pulse-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: currentColor;
+            animation: hrdEvalPulseRing 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        .hrd-eval-pulse-core {
+            position: relative;
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background-color: currentColor;
+        }
     </style>
 
     <div id="hrd-eval-consent-lock"
@@ -54,19 +86,28 @@
         <div class="hrd-eval-lock-shell bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
             <!-- PROFILE HEADER WITH PHOTO -->
             <div class="shrink-0 px-5 sm:px-6 py-4 bg-slate-50/90 dark:bg-zinc-950/80 border-b border-slate-200 dark:border-zinc-800 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#009846] dark:text-emerald-400">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                        Divisi HRD &bull; Pembinaan Pegawai
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#009846] dark:text-emerald-400 whitespace-nowrap shrink-0">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>Pembinaan Pegawai</span>
                     </span>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         @if($pendingTotal > 1)
-                            <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap">
                                 1 / {{ $pendingTotal }}
                             </span>
                         @endif
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $isResolvedStatus ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#009846] dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' }}">
-                            {{ \App\Models\EmployeeEvaluation::STATUSES[$currentEval->status] ?? $currentEval->status }}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap {{ $isResolvedStatus ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#009846] dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' }}"
+                              style="border: 1px solid {{ $isResolvedStatus ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.42)' }};">
+                            @if(!$isResolvedStatus)
+                                <span class="hrd-eval-pulse-dot" aria-hidden="true">
+                                    <span class="hrd-eval-pulse-ring"></span>
+                                    <span class="hrd-eval-pulse-core"></span>
+                                </span>
+                            @else
+                                <span class="hrd-eval-pulse-core" aria-hidden="true"></span>
+                            @endif
+                            <span>{{ \App\Models\EmployeeEvaluation::STATUSES[$currentEval->status] ?? $currentEval->status }}</span>
                         </span>
                     </div>
                 </div>
@@ -74,10 +115,15 @@
                 <div class="flex items-center gap-3.5 min-w-0">
                     @if(!empty($empPhotoUrl))
                         <img src="{{ $empPhotoUrl }}" alt="Foto {{ $empNameDisplay }}"
+                             onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';"
                              class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-200 dark:border-zinc-700 shadow-2xs shrink-0">
+                        <div style="display: none;"
+                             class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#009846]/12 text-[#009846] dark:text-emerald-400 font-extrabold text-base items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/40">
+                            {{ $empInitials }}
+                        </div>
                     @else
                         <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#009846]/12 text-[#009846] dark:text-emerald-400 font-extrabold text-base flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/40">
-                            {{ strtoupper(substr((string) $empNameDisplay, 0, 2)) }}
+                            {{ $empInitials }}
                         </div>
                     @endif
                     <div class="min-w-0">
