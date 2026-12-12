@@ -55,7 +55,7 @@
             }
             box.innerHTML = students.map(s => `
                 <label class="flex items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-3.5 cursor-pointer">
-                    <input type="checkbox" value="${s.id}" checked class="m-promo-cb w-5 h-5 rounded border-slate-300 text-[#009846]">
+                    <input type="checkbox" value="${s.id}" checked class="m-promo-cb w-5 h-5 rounded border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 text-[#009846]">
                     <span class="min-w-0 flex-1">
                         <span class="block text-xs font-extrabold text-slate-900 dark:text-white truncate">${s.full_name}</span>
                         <span class="block text-[10px] text-slate-400">NIS ${s.nis || '-'}</span>

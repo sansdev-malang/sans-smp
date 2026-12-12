@@ -16,67 +16,67 @@
 
     if ($isAdmin) {
         $groups['Akademik & Rapor'] = array_values(array_filter([
-            ['route' => 'promotions.index', 'icon' => 'trending-up', 'label' => 'Kenaikan', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'],
-            ['route' => 'student-reports.index', 'icon' => 'bar-chart-3', 'label' => 'Rekap Rombel', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
-            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
-            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'] : null,
-            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600', 'external' => true] : null,
+            ['route' => 'promotions.index', 'icon' => 'trending-up', 'label' => 'Kenaikan', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'],
+            ['route' => 'student-reports.index', 'icon' => 'bar-chart-3', 'label' => 'Rekap Rombel', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'],
+            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400', 'external' => true] : null,
+            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400'] : null,
+            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400', 'external' => true] : null,
         ]));
 
         $groups['Manajemen Siswa'] = [
-            ['route' => 'spmb.candidates.index', 'icon' => 'user-plus', 'label' => 'SPMB', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'],
-            ['route' => 'students.index', 'icon' => 'users', 'label' => 'Data Siswa', 'color' => 'bg-[#009846]/12 text-[#009846] dark:text-emerald-400'],
-            ['route' => 'student-attendances.index', 'icon' => 'user-check', 'label' => 'Absen Siswa', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'],
-            ['route' => 'student-permits.index', 'icon' => 'file-clock', 'label' => 'Izin Siswa', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
-            ['route' => 'digital-pickups.index', 'icon' => 'car', 'label' => 'Pickup', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'],
-            ['route' => 'parent-announcements.index', 'icon' => 'megaphone', 'label' => 'Info Wali', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
-            ['route' => 'alumni.index', 'icon' => 'graduation-cap', 'label' => 'Alumni', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'],
+            ['route' => 'spmb.candidates.index', 'icon' => 'user-plus', 'label' => 'SPMB', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'],
+            ['route' => 'students.index', 'icon' => 'users', 'label' => 'Data Siswa', 'color' => 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400'],
+            ['route' => 'student-attendances.index', 'icon' => 'user-check', 'label' => 'Absen Siswa', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400'],
+            ['route' => 'student-permits.index', 'icon' => 'file-clock', 'label' => 'Izin Siswa', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'],
+            ['route' => 'digital-pickups.index', 'icon' => 'car', 'label' => 'Pickup', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400'],
+            ['route' => 'parent-announcements.index', 'icon' => 'megaphone', 'label' => 'Info Wali', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'],
+            ['route' => 'alumni.index', 'icon' => 'graduation-cap', 'label' => 'Alumni', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400'],
             ['route' => 'student-archives.index', 'icon' => 'folder-archive', 'label' => 'Arsip Siswa', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'],
         ];
 
         $groups['Guru & Master'] = array_values(array_filter([
-            ['route' => 'homeroom-assignments.index', 'icon' => 'user-cog', 'label' => 'Wali Kelas', 'color' => 'bg-[#009846]/12 text-[#009846]'],
-            ['route' => 'teachers.index', 'icon' => 'graduation-cap', 'label' => 'Data Guru', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
-            ['route' => 'teacher-documents.index', 'icon' => 'files', 'label' => 'Berkas Guru', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'],
-            ['route' => 'picket-schedules.admin', 'icon' => 'zap', 'label' => 'Kelola Piket', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
+            ['route' => 'homeroom-assignments.index', 'icon' => 'user-cog', 'label' => 'Wali Kelas', 'color' => 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400'],
+            ['route' => 'teachers.index', 'icon' => 'graduation-cap', 'label' => 'Data Guru', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'],
+            ['route' => 'teacher-documents.index', 'icon' => 'files', 'label' => 'Berkas Guru', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'],
+            ['route' => 'picket-schedules.admin', 'icon' => 'zap', 'label' => 'Kelola Piket', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'],
             !$isExecutive ? ['route' => 'academic-years.index', 'icon' => 'calendar-range', 'label' => 'Tahun Ajar', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
-            !$isExecutive ? ['route' => 'class-levels.index', 'icon' => 'list-ordered', 'label' => 'Tingkat', 'color' => 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600'] : null,
-            ['route' => 'classrooms.index', 'icon' => 'layout-grid', 'label' => 'Rombel', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700'],
+            !$isExecutive ? ['route' => 'class-levels.index', 'icon' => 'list-ordered', 'label' => 'Tingkat', 'color' => 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400'] : null,
+            ['route' => 'classrooms.index', 'icon' => 'layout-grid', 'label' => 'Rombel', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'],
         ]));
 
         $groups['Kepegawaian & Layanan'] = array_values(array_filter([
-            ['route' => 'employees.index', 'icon' => 'users', 'label' => 'Pegawai', 'color' => 'bg-[#009846]/12 text-[#009846]'],
-            ['route' => 'employees.documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'],
-            ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Kehadiran', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'],
-            ['route' => 'leaves.index', 'icon' => 'clipboard-check', 'label' => 'Izin & Cuti', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
-            ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'],
-            ['route' => 'bonus-reports.index', 'icon' => 'award', 'label' => 'Uang Hadir', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700'],
-            ['route' => 'attendance-percentage-reports.index', 'icon' => 'pie-chart', 'label' => 'Persentase', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'],
-            ['route' => 'guest-books.index', 'icon' => 'book-user', 'label' => 'Buku Tamu', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'],
-            ['route' => 'announcements.index', 'icon' => 'megaphone', 'label' => 'Pengumuman', 'color' => 'bg-orange-50 dark:bg-orange-950/50 text-orange-600'],
+            ['route' => 'employees.index', 'icon' => 'users', 'label' => 'Pegawai', 'color' => 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400'],
+            ['route' => 'employees.documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400'],
+            ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Kehadiran', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400'],
+            ['route' => 'leaves.index', 'icon' => 'clipboard-check', 'label' => 'Izin & Cuti', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'],
+            ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'],
+            ['route' => 'bonus-reports.index', 'icon' => 'award', 'label' => 'Uang Hadir', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'],
+            ['route' => 'attendance-percentage-reports.index', 'icon' => 'pie-chart', 'label' => 'Persentase', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'],
+            ['route' => 'guest-books.index', 'icon' => 'book-user', 'label' => 'Buku Tamu', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400'],
+            ['route' => 'announcements.index', 'icon' => 'megaphone', 'label' => 'Pengumuman', 'color' => 'bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400'],
             !$isExecutive ? ['route' => 'employee-types.index', 'icon' => 'briefcase', 'label' => 'Tipe Pegawai', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
             !$isExecutive ? ['route' => 'leave-types.index', 'icon' => 'tags', 'label' => 'Tipe Izin', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'] : null,
         ]));
     } elseif ($user && ($isTeacher || $canAccessMengaji)) {
         $groups['Pembelajaran'] = array_values(array_filter([
-            ['route' => 'student-attendances.index', 'icon' => 'user-check', 'label' => 'Absen Siswa', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'],
-            ['route' => 'student-permits.index', 'icon' => 'file-clock', 'label' => 'Izin Siswa', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'],
-            ['route' => 'digital-pickups.index', 'icon' => 'car', 'label' => 'Pickup', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846]'],
+            ['route' => 'student-attendances.index', 'icon' => 'user-check', 'label' => 'Absen Siswa', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400'],
+            ['route' => 'student-permits.index', 'icon' => 'file-clock', 'label' => 'Izin Siswa', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'],
+            ['route' => 'digital-pickups.index', 'icon' => 'car', 'label' => 'Pickup', 'color' => 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400'],
             ['route' => 'teacher-documents.index', 'icon' => 'files', 'label' => 'Berkas Guru', 'color' => 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200'],
-            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600', 'external' => true] : null,
-            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'] : null,
-            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600', 'external' => true] : null,
+            $canAccessRapor ? ['route' => 'report-cards.index', 'icon' => 'award', 'label' => 'E-Rapor SSO', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400', 'external' => true] : null,
+            $canAccessMengaji ? ['route' => 'rekap-rapor-mengaji.index', 'icon' => 'book-open', 'label' => 'Rapor Mengaji', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'] : null,
+            $canAccessCbt ? ['route' => 'cbt.launcher', 'icon' => 'monitor-check', 'label' => 'CBT', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400', 'external' => true] : null,
         ]));
     }
 
     if ($empId || !$isAdmin) {
         $groups['Akses Pribadi Saya'] = array_values(array_filter([
-            !$isAdmin ? ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Presensi', 'color' => 'bg-[#009846]/12 text-[#009846]'] : null,
-            $empId ? ['route' => 'my-leaves.index', 'icon' => 'calendar-plus', 'label' => 'Izin Saya', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'] : null,
-            !$isAdmin ? ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'] : null,
-            $showPicketMenu ? ['route' => 'picket-schedules.index', 'icon' => 'zap', 'label' => 'Piket Saya', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600'] : null,
-            !$isAdmin ? ['route' => 'announcements.index', 'icon' => 'megaphone', 'label' => 'Pengumuman', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600'] : null,
-            $empId ? ['route' => 'my-documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen Pegawai', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600'] : null,
+            !$isAdmin ? ['route' => 'attendances.index', 'icon' => 'scan-face', 'label' => 'Presensi', 'color' => 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400'] : null,
+            $empId ? ['route' => 'my-leaves.index', 'icon' => 'calendar-plus', 'label' => 'Izin Saya', 'color' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'] : null,
+            !$isAdmin ? ['route' => 'payslips.index', 'icon' => 'wallet', 'label' => 'Slip Gaji', 'color' => 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'] : null,
+            $showPicketMenu ? ['route' => 'picket-schedules.index', 'icon' => 'zap', 'label' => 'Piket Saya', 'color' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400'] : null,
+            !$isAdmin ? ['route' => 'announcements.index', 'icon' => 'megaphone', 'label' => 'Pengumuman', 'color' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400'] : null,
+            $empId ? ['route' => 'my-documents.index', 'icon' => 'folder-open', 'label' => 'Dokumen Pegawai', 'color' => 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400'] : null,
         ]));
     }
 
@@ -103,7 +103,7 @@
             <section @if($hasMore) x-data="{ expanded: false }" @endif
                      class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{{ $groupTitle }}</h3>
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-zinc-400">{{ $groupTitle }}</h3>
                     @if($hasMore)
                         <button type="button"
                                 @click="expanded = !expanded"

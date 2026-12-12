@@ -67,7 +67,7 @@
                                 {{ strtoupper(str_replace('_', ' ', $asg->role)) }} &bull; {{ $asg->classroom?->name ?? ($asg->classLevel?->name ?? 'Lintas Kelas') }}
                             </p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $asg->is_active ? 'bg-emerald-100 text-[#009846]' : 'bg-slate-100 text-slate-500' }}">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $asg->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400' }}">
                             {{ $asg->is_active ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </div>
@@ -78,7 +78,7 @@
                         <form method="POST" action="{{ route('homeroom-assignments.destroy', $asg->id) }}" class="m-0">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" onclick="return confirm('Hapus penugasan guru ini?')" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">Hapus</button>
+                            <button type="submit" onclick="return confirm('Hapus penugasan guru ini?')" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold">Hapus</button>
                         </form>
                     </div>
                 </div>

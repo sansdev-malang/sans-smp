@@ -48,8 +48,8 @@
                 <p class="text-lg font-extrabold font-mono text-slate-900 dark:text-white">{{ $stats['total_levels'] }} / {{ $stats['total_classrooms'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
-                <p class="text-[10px] text-emerald-600 uppercase font-semibold">Siswa / Kapasitas</p>
-                <p class="text-lg font-extrabold font-mono text-[#009846]">{{ $stats['total_students'] }} / {{ $stats['total_capacity'] }}</p>
+                <p class="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase font-semibold">Siswa / Kapasitas</p>
+                <p class="text-lg font-extrabold font-mono text-[#009846] dark:text-emerald-400">{{ $stats['total_students'] }} / {{ $stats['total_capacity'] }}</p>
             </div>
         </div>
 
@@ -79,14 +79,14 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-[#009846] text-[10px] font-bold">{{ $lvl->code ?: ('Lv ' . $lvl->order) }}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400 text-[10px] font-bold">{{ $lvl->code ?: ('Lv ' . $lvl->order) }}</span>
                                 <h4 class="text-xs font-bold text-slate-900 dark:text-white">{{ $lvl->name }}</h4>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">
                                 {{ $lvl->classrooms->count() }} Rombel &bull; {{ $lvl->active_students_count }} Siswa Aktif
                             </p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $lvl->is_active ? 'bg-emerald-50 text-[#009846]' : 'bg-slate-100 text-slate-500' }}">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $lvl->is_active ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400' }}">
                             {{ $lvl->is_active ? 'Aktif' : 'Non-aktif' }}
                         </span>
                     </div>
@@ -94,7 +94,7 @@
                         <button type="button" @click="openEdit(@js($lvl))"
                             class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer">Edit</button>
                         <button type="button" @click="deleteLevel({{ $lvl->id }}, @js($lvl->name))"
-                            class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-semibold cursor-pointer">Hapus</button>
+                            class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer">Hapus</button>
                     </div>
                 </div>
             @empty

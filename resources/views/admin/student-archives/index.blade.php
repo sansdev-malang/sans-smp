@@ -442,14 +442,14 @@
                 <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
                     <!-- Status Banner -->
                     <div class="p-3 rounded-xl border flex items-center justify-between"
-                        :class="activeStudent?.document_checklist?.is_complete ? 'bg-emerald-50/60 border-emerald-200 text-emerald-800' : 'bg-amber-50/60 border-amber-200 text-amber-800'">
+                        :class="activeStudent?.document_checklist?.is_complete ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50/60 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50 text-amber-800 dark:text-amber-300'">
                         <div class="flex items-center gap-2 text-xs font-bold">
                             <i data-lucide="check-circle" class="w-4 h-4" x-show="activeStudent?.document_checklist?.is_complete"></i>
                             <i data-lucide="alert-circle" class="w-4 h-4" x-show="!activeStudent?.document_checklist?.is_complete"></i>
                             <span x-text="activeStudent?.document_checklist?.is_complete ? 'Dokumen Legalitas Inti Sudah Lengkap' : 'Dokumen Legalitas Inti Masih Kurang'"></span>
                         </div>
                         <button type="button" @click="openUploadModal(activeStudent)"
-                            class="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-bold rounded-lg border shadow-xs transition-colors">
+                            class="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
                             + Unggah Berkas Baru
                         </button>
                     </div>
@@ -648,7 +648,7 @@
 
                     <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <button type="button" @click="uploadModalOpen = false"
-                            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer">
+                            class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer">
                             Batal
                         </button>
                         <button type="submit"

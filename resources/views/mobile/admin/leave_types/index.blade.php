@@ -24,16 +24,16 @@
                             <h4 class="text-xs font-bold text-slate-900 dark:text-white">{{ $type->name }}</h4>
                             <span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">{{ $label }}</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#009846] text-[10px] font-bold">HRD Sync</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400 text-[10px] font-bold">HRD Sync</span>
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-semibold">
-                        <span class="px-2 py-0.5 rounded-md {{ $type->requires_attendance ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-[#009846]' }}">
+                        <span class="px-2 py-0.5 rounded-md {{ $type->requires_attendance ? 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200' : 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' }}">
                             {{ $type->requires_attendance ? 'Wajib Absen' : 'Bebas Absen' }}
                         </span>
-                        <span class="px-2 py-0.5 rounded-md {{ $type->requires_approval ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-[#009846]' }}">
+                        <span class="px-2 py-0.5 rounded-md {{ $type->requires_approval ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' }}">
                             {{ $type->requires_approval ? 'Perlu Approval' : 'Otomatis Setuju' }}
                         </span>
-                        <span class="px-2 py-0.5 rounded-md {{ $type->gets_presence_bonus ? 'bg-emerald-50 text-[#009846]' : 'bg-slate-100 text-slate-500' }}">
+                        <span class="px-2 py-0.5 rounded-md {{ $type->gets_presence_bonus ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400' }}">
                             {{ $type->gets_presence_bonus ? 'Dapat Bonus' : 'Tanpa Bonus' }}
                         </span>
                     </div>

@@ -758,7 +758,7 @@
                                         'Pending' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200/60 dark:border-amber-900/40',
                                         'Approved' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-900/40',
                                         'Rejected' => 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200/60 dark:border-rose-900/40',
-                                    ][$leave->status] ?? 'bg-slate-50 text-slate-700 border-slate-200';
+                                    ][$leave->status] ?? 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
                                 @endphp
                                 <a href="{{ route('leaves.index') }}" class="block p-3.5 sm:p-4 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all border-b last:border-b-0 border-slate-100 dark:border-slate-800/40">
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
@@ -980,7 +980,7 @@
                                         'Pending' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200/60 dark:border-amber-900/40',
                                         'Approved' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-900/40',
                                         'Rejected' => 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200/60 dark:border-rose-900/40',
-                                    ][$leave->status] ?? 'bg-slate-50 text-slate-700 border-slate-200';
+                                    ][$leave->status] ?? 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
                                 @endphp
                                 <a href="{{ route('my-leaves.index') }}" class="block p-3.5 sm:p-4 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all border-b last:border-b-0 border-slate-100 dark:border-slate-800/40">
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">

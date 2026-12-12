@@ -158,8 +158,8 @@
                             <!-- Status Badge -->
                             @if($student->status && $student->status !== 'aktif')
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold 
-                                    {{ $student->status === 'lulus' ? 'bg-blue-100 text-blue-700 border border-blue-200' : 
-                                      ($student->status === 'mutasi' ? 'bg-amber-100 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-700 border border-slate-200') }}">
+                                    {{ $student->status === 'lulus' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800' : 
+                                      ($student->status === 'mutasi' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700') }}">
                                     {{ ucfirst($student->status) }}
                                 </span>
                             @else

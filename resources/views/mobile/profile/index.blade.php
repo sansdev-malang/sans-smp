@@ -110,12 +110,12 @@
         <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl overflow-hidden shadow-2xs divide-y divide-slate-100 dark:divide-zinc-800">
             @if($emp)
                 <a href="{{ route('my-documents.index') }}" class="flex items-center justify-between px-4 py-3.5 text-xs font-bold text-slate-700 dark:text-slate-200 active:bg-slate-50 dark:active:bg-zinc-800">
-                    <span class="flex items-center gap-3"><i data-lucide="folder-open" class="w-4 h-4 text-[#009846]"></i> Dokumen Pegawai</span>
+                    <span class="flex items-center gap-3"><i data-lucide="folder-open" class="w-4 h-4 text-[#009846] dark:text-emerald-400"></i> Dokumen Pegawai</span>
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </a>
             @endif
             <a href="{{ route('profile.edit') }}" class="flex items-center justify-between px-4 py-3.5 text-xs font-bold text-slate-700 dark:text-slate-200 active:bg-slate-50 dark:active:bg-zinc-800">
-                <span class="flex items-center gap-3"><i data-lucide="key-round" class="w-4 h-4 text-[#009846]"></i> Ubah Password &amp; Akun</span>
+                <span class="flex items-center gap-3"><i data-lucide="key-round" class="w-4 h-4 text-[#009846] dark:text-emerald-400"></i> Ubah Password &amp; Akun</span>
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </a>
             <button type="button" data-pwa-install-trigger onclick="window.saansShowInstallSheet?.()"
@@ -124,12 +124,12 @@
                 <i data-lucide="chevron-right" class="w-4 h-4 opacity-70"></i>
             </button>
             <a href="{{ route('ui-mode.switch', 'desktop') }}" class="flex items-center justify-between px-4 py-3.5 text-xs font-bold text-slate-700 dark:text-slate-200 active:bg-slate-50 dark:active:bg-zinc-800">
-                <span class="flex items-center gap-3"><i data-lucide="monitor" class="w-4 h-4 text-slate-500"></i> Beralih ke Mode Desktop</span>
+                <span class="flex items-center gap-3"><i data-lucide="monitor" class="w-4 h-4 text-slate-500 dark:text-zinc-400"></i> Beralih ke Mode Desktop</span>
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="w-full flex items-center justify-between px-4 py-3.5 text-xs font-extrabold text-rose-600 active:bg-rose-50/40">
+                <button type="submit" class="w-full flex items-center justify-between px-4 py-3.5 text-xs font-extrabold text-rose-600 dark:text-rose-400 active:bg-rose-50/40 dark:active:bg-rose-950/30">
                     <span class="flex items-center gap-3"><i data-lucide="log-out" class="w-4 h-4"></i> Keluar Aplikasi</span>
                 </button>
             </form>

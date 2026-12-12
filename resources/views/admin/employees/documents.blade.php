@@ -168,12 +168,12 @@
                                             @if($doc)
                                                 <div class="inline-flex items-center gap-1">
                                                     <a href="{{ route('employees.documents.download', ['diploma', $doc->id, 'preview' => 1]) }}" target="_blank" title="Lihat {{ $doc->original_filename ?? $label }}" aria-label="Lihat {{ $doc->original_filename ?? $label }}" class="inline-flex items-center justify-center p-1 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-900 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"><i data-lucide="eye" class="w-3 h-3"></i></a>
-                                                    <a href="{{ route('employees.documents.download', ['diploma', $doc->id]) }}" class="p-1 rounded bg-slate-100 text-slate-600"><i data-lucide="download" class="w-3 h-3"></i></a>
+                                                    <a href="{{ route('employees.documents.download', ['diploma', $doc->id]) }}" class="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"><i data-lucide="download" class="w-3 h-3"></i></a>
                                                     <form method="POST" action="{{ route('employees.documents.destroy', $doc->id) }}" onsubmit="return confirm('Hapus ijazah {{ strtoupper($code) }}?')" class="inline">
                                                         @csrf @method('DELETE')
                                                         <input type="hidden" name="category" value="diploma">
                                                         <input type="hidden" name="filter_search" value="{{ request('search') }}">
-                                                        <button type="submit" class="p-1 rounded bg-rose-50 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                                                        <button type="submit" class="p-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 cursor-pointer"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
                                                     </form>
                                                 </div>
                                             @else
@@ -328,11 +328,11 @@
                             <input type="file" name="file" :required="modalMode !== 'edit'"
                                    :accept="formCategory === 'other' ? 'application/pdf,.pdf,image/*' : 'application/pdf,.pdf'"
                                    onchange="window.compressUnitAdmFile(this, 'uAdmOptInfo')"
-                                   class="w-full text-xs p-2 border border-slate-200 rounded-lg bg-slate-50">
-                            <p id="uAdmOptInfo" class="text-[10px] text-emerald-600"></p>
+                                   class="w-full text-xs p-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                            <p id="uAdmOptInfo" class="text-[10px] text-emerald-600 dark:text-emerald-400"></p>
                             <div class="pt-2 flex justify-end gap-2">
-                                <button type="button" @click="showModal = false" class="h-9 px-4 border rounded-lg font-semibold cursor-pointer">Batal</button>
-                                <button type="submit" class="h-9 px-4 bg-slate-900 text-white rounded-lg font-semibold cursor-pointer">Simpan &amp; Sinkronkan</button>
+                                <button type="button" @click="showModal = false" class="h-9 px-4 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg font-semibold cursor-pointer">Batal</button>
+                                <button type="submit" class="h-9 px-4 bg-slate-900 dark:bg-emerald-600 text-white rounded-lg font-semibold cursor-pointer">Simpan &amp; Sinkronkan</button>
                             </div>
                         </form>
                     </div>
