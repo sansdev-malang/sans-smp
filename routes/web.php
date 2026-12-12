@@ -21,6 +21,19 @@ Route::get('/', function () {
 });
 
 Route::view('/offline', 'errors.offline')->name('offline');
+Route::get('/pwa-manifest', function () {
+    $path = public_path('manifest.json');
+    $data = file_exists($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
+    $isDark = (($_COOKIE['saans_theme'] ?? null) === 'dark');
+    if ($isDark) {
+        $data['background_color'] = '#090d0b';
+        $data['theme_color'] = '#0c0e12';
+    }
+    return response()->json($data, 200, [
+        'Content-Type' => 'application/manifest+json; charset=utf-8',
+        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+    ]);
+})->name('pwa.manifest');
 
 // Public Guest Book Kiosk Form
 Route::get('/buku-tamu', [\App\Http\Controllers\GuestBookController::class, 'publicForm'])->name('buku-tamu.public');
