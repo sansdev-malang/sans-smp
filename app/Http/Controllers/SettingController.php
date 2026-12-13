@@ -211,8 +211,8 @@ class SettingController extends Controller
                 'scope' => '/',
                 'display' => 'standalone',
                 'orientation' => 'portrait-primary',
-                'background_color' => '#ffffff',
-                'theme_color' => '#009846',
+                'background_color' => '#0c0e12',
+                'theme_color' => '#0c0e12',
                 'categories' => ['education', 'productivity', 'management'],
                 'icons' => [
                     [
