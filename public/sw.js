@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sans-smp-v1796935839';
+const CACHE_NAME = 'sans-smp-v1796935840';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [

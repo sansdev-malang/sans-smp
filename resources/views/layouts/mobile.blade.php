@@ -1,7 +1,7 @@
 @php
     $ssrTheme = in_array($_COOKIE['saans_theme'] ?? '', ['dark', 'light'], true) ? $_COOKIE['saans_theme'] : null;
     $mobAppName = setting('app_name', 'SAANS SMP');
-    $pwaVer = substr(md5((string) $mobAppName . '|' . (string) (setting('app_favicon') ?: setting('app_logo')) . '|green2'), 0, 10) . ($ssrTheme ? '-' . $ssrTheme : '');
+    $pwaVer = substr(md5((string) $mobAppName . '|' . (string) (setting('app_favicon') ?: setting('app_logo')) . '|darkbar3'), 0, 10) . ($ssrTheme ? '-' . $ssrTheme : '');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full{{ $ssrTheme === 'dark' ? ' dark' : '' }}"{!! $ssrTheme === 'dark' ? ' style="color-scheme: dark; background-color: #0c0e12;"' : ($ssrTheme === 'light' ? ' style="color-scheme: light; background-color: #f3f6f4;"' : '') !!}>
@@ -137,6 +137,12 @@
             html.dark [class*="dark:border-zinc-800"],
             html.dark [class*="dark:border-slate-800"] {
                 border-color: rgba(255, 255, 255, 0.14) !important;
+            }
+            html.dark nav.saans-bottom-nav {
+                background-color: #0c0e12 !important;
+                border-bottom: 0 !important;
+                bottom: -1px;
+                padding-bottom: calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 1px);
             }
             html.dark [class*="dark:border-zinc-700"],
             html.dark [class*="dark:border-slate-700"] {
@@ -337,7 +343,7 @@
         </main>
 
         @if(!$hideBottomNav)
-            <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0c0e12]/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-zinc-800/80 safe-pb-nav shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-none">
+            <nav class="saans-bottom-nav fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0c0e12] backdrop-blur-lg border-t border-slate-200/80 dark:border-zinc-800/80 safe-pb-nav shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-none">
                 <div class="max-w-xl mx-auto px-2 pt-1.5 pb-1 grid grid-cols-5 gap-1">
                     @php
                         $isDashTab = Request::routeIs('dashboard', 'mobile.menu');
