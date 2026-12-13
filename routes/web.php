@@ -25,10 +25,8 @@ Route::get('/pwa-manifest', function () {
     $path = public_path('manifest.json');
     $data = file_exists($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
     $isDark = (($_COOKIE['saans_theme'] ?? null) === 'dark');
-    if ($isDark) {
-        $data['background_color'] = '#090d0b';
-        $data['theme_color'] = '#0c0e12';
-    }
+    $data['background_color'] = $isDark ? '#090d0b' : '#ffffff';
+    $data['theme_color'] = $isDark ? '#0c0e12' : '#ffffff';
     return response()->json($data, 200, [
         'Content-Type' => 'application/manifest+json; charset=utf-8',
         'Cache-Control' => 'no-cache, no-store, must-revalidate',
