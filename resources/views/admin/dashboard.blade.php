@@ -14,6 +14,8 @@
             </div>
         </section>
 
+        @include('partials.employee-app-attendance-card', ['variant' => 'desktop'])
+
         <!-- STAT CARDS GRID -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             @if($isAdmin)

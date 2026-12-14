@@ -72,11 +72,13 @@
     }
 
     $todayLogsList = collect();
+    $todayInSource = strtoupper((string) ($myTodayAttendance['check_in_source'] ?? 'MESIN'));
+    $todayOutSource = strtoupper((string) ($myTodayAttendance['check_out_source'] ?? 'MESIN'));
     if ($todayIn) {
-        $todayLogsList->push(['time' => $todayIn, 'label' => 'Tap Masuk Mesin', 'type' => 'MESIN']);
+        $todayLogsList->push(['time' => $todayIn, 'label' => $todayInSource === 'APP' ? 'Check-In Aplikasi' : 'Tap Masuk Mesin', 'type' => $todayInSource]);
     }
-    if ($todayOut && $todayOut !== $todayIn) {
-        $todayLogsList->push(['time' => $todayOut, 'label' => 'Tap Pulang Mesin', 'type' => 'MESIN']);
+    if ($todayOut) {
+        $todayLogsList->push(['time' => $todayOut, 'label' => $todayOutSource === 'APP' ? 'Check-Out Aplikasi' : 'Tap Pulang Mesin', 'type' => $todayOutSource]);
     }
 @endphp
 
@@ -194,6 +196,8 @@
                         <span class="text-xs font-extrabold {{ $todayStatusColor }} mt-1.5 block truncate">{{ $todayAttStatus ?: 'Belum Absen' }}</span>
                     </div>
                 </div>
+
+                @include('partials.employee-app-attendance-card', ['variant' => 'mobile'])
 
                 @if(!empty($myReport))
                     <a href="{{ route('attendances.index') }}" class="block pt-3 border-t border-slate-100 dark:border-zinc-800 space-y-2.5 active:opacity-85 transition-opacity">

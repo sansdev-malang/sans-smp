@@ -286,6 +286,7 @@ class DashboardController extends Controller
 
                     $cachedBonus = null;
                     $matrixCache = null;
+                    $appAttendanceResponseData = null;
 
                     // Selalu tarik data live HRD per pegawai untuk bulan aktif agar jam masuk/pulang mesin langsung tampil di Beranda;
                     // stale cache hanya dipakai sebagai fallback jika koneksi HRD gagal.
@@ -308,6 +309,15 @@ class DashboardController extends Controller
                                     'month' => $month,
                                     'employee_id' => $employee->id,
                                 ]),
+                                'app_att' => $pool->as('app_att')->timeout(4.0)->withHeaders([
+                                    'X-API-TOKEN' => config('app.hrd_api_token'),
+                                    'Accept' => 'application/json',
+                                ])->get(rtrim($hrdUrl, '/') . '/api/employee-attendance/status', [
+                                    'school_unit_id' => $schoolUnitId,
+                                    'employee_id' => $employee->id,
+                                    'zkteco_uid' => $employee->zkteco_uid,
+                                    'employee_name' => $employee->name,
+                                ]),
                             ];
                         });
 
@@ -322,6 +332,10 @@ class DashboardController extends Controller
                             if (isset($matrixCache['cutoff_date'])) {
                                 \App\Models\Setting::set('payroll_cutoff_date', $matrixCache['cutoff_date']);
                             }
+                        }
+
+                        if (isset($poolResponses['app_att']) && $poolResponses['app_att'] instanceof \Illuminate\Http\Client\Response && $poolResponses['app_att']->successful()) {
+                            $appAttendanceResponseData = $poolResponses['app_att']->json('data');
                         }
                     } catch (\Exception $e) {
                         // Fallback ke stale cache di bawah
@@ -945,6 +959,47 @@ class DashboardController extends Controller
             $myTodayAttendance['is_picket'] = !empty($todayEntry['is_picket']);
         }
 
+        $appAttendanceState = null;
+        if ($myEmployee) {
+            if (! isset($appAttendanceResponseData)) {
+                try {
+                    $statusRes = Http::timeout(4.0)->withHeaders([
+                        'X-API-TOKEN' => config('app.hrd_api_token'),
+                        'Accept' => 'application/json',
+                    ])->get(rtrim($hrdUrl, '/') . '/api/employee-attendance/status', [
+                        'school_unit_id' => $schoolUnitId,
+                        'employee_id' => $myEmployee->id,
+                        'zkteco_uid' => $myEmployee->zkteco_uid,
+                        'employee_name' => $myEmployee->name,
+                    ]);
+                    if ($statusRes->successful()) {
+                        $appAttendanceResponseData = $statusRes->json('data');
+                    }
+                } catch (\Throwable $e) {
+                    $appAttendanceResponseData = null;
+                }
+            }
+
+            if (is_array($appAttendanceResponseData)) {
+                $appAttendanceState = $appAttendanceResponseData;
+                $attMeta = $appAttendanceState['attendance'] ?? [];
+                if (! empty($attMeta['has_checked_in'])) {
+                    $myTodayAttendance['check_in'] = $attMeta['check_in_time'] ?: ($myTodayAttendance['check_in'] ?? null);
+                    $myTodayAttendance['check_in_source'] = $attMeta['check_in_source'] ?? ($myTodayAttendance['check_in_source'] ?? 'MESIN');
+                    if (in_array(strtolower(trim((string) ($myTodayAttendance['status'] ?? ''))), ['', 'off', 'libur', 'alpa', 'alfa', 'pending'], true)) {
+                        $myTodayAttendance['status'] = 'Hadir';
+                    }
+                }
+                if (! empty($attMeta['has_checked_out'])) {
+                    $myTodayAttendance['check_out'] = $attMeta['check_out_time'] ?: ($myTodayAttendance['check_out'] ?? null);
+                    $myTodayAttendance['check_out_source'] = $attMeta['check_out_source'] ?? ($myTodayAttendance['check_out_source'] ?? 'MESIN');
+                } else {
+                    $myTodayAttendance['check_out'] = null;
+                    $myTodayAttendance['check_out_source'] = null;
+                }
+            }
+        }
+
         return mobile_view('admin.dashboard', compact(
             'isAdmin',
             'myEmployee',
@@ -974,7 +1029,64 @@ class DashboardController extends Controller
             'adminChartPoints',
             'recentLeaves',
             'recentAttendancesToday',
-            'myTodayAttendance'
+            'myTodayAttendance',
+            'appAttendanceState'
         ));
+    }
+
+    public function submitAppAttendance(Request $request)
+    {
+        $validated = $request->validate([
+            'check_type' => 'required|in:in,out',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        $user = auth()->user();
+        $employee = $user?->employee_id ? \App\Models\Employee::find($user->employee_id) : null;
+
+        if (! $employee) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Akun Anda belum ditautkan ke data pegawai unit.');
+        }
+
+        $schoolUnitId = (int) config('app.school_unit_id', 3);
+        $hrdUrl = \App\Models\Setting::get('hrd_api_url', config('app.hrd_url', 'http://sans-hrd.test'));
+
+        try {
+            $response = Http::timeout(8.0)->withHeaders([
+                'X-API-TOKEN' => config('app.hrd_api_token'),
+                'Accept' => 'application/json',
+            ])->post(rtrim($hrdUrl, '/') . '/api/employee-attendance/check-in-out', [
+                'school_unit_id' => $schoolUnitId,
+                'employee_id' => $employee->id,
+                'zkteco_uid' => $employee->zkteco_uid,
+                'employee_name' => $employee->name,
+                'check_type' => $validated['check_type'],
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            if ($response->successful() && $response->json('success')) {
+                $cutoffDate = (int) \App\Models\Setting::get('payroll_cutoff_date', 25);
+                $todayDate = now('Asia/Jakarta');
+                $month = $todayDate->day > $cutoffDate
+                    ? $todayDate->copy()->startOfMonth()->addMonth()->format('Y-m')
+                    : $todayDate->format('Y-m');
+
+                Cache::forget('hrd_bonus_emp_' . $schoolUnitId . '_' . $month . '_' . $employee->id . '_stale');
+                Cache::forget('hrd_att_matrix_emp_' . $schoolUnitId . '_' . $month . '_' . $employee->id . '_stale');
+                Cache::forget('hrd_matrix_unit_' . $schoolUnitId . '_' . $todayDate->toDateString() . '_stale');
+
+                return redirect()->route('dashboard')
+                    ->with('success', $response->json('message') ?: 'Absensi berhasil dicatat.');
+            }
+
+            return redirect()->route('dashboard')
+                ->with('error', $response->json('message') ?: 'Gagal mencatat absensi melalui aplikasi.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengirim absensi aplikasi pegawai ke HRD: ' . $e->getMessage());
+
+            return redirect()->route('dashboard')
+                ->with('error', 'Tidak dapat terhubung ke server HRD. Silakan coba beberapa saat lagi.');
+        }
     }
 }

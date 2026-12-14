@@ -41,6 +41,7 @@ Route::get('/buku-tamu', [\App\Http\Controllers\GuestBookController::class, 'pub
 Route::post('/buku-tamu', [\App\Http\Controllers\GuestBookController::class, 'publicSubmit'])->name('buku-tamu.submit');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
+Route::post('/dashboard/app-attendance', [DashboardController::class, 'submitAppAttendance'])->middleware(['auth', 'verified'])->name('dashboard.app-attendance');
 
 // Academic Master & Student Management (English Resource Standard)
 Route::middleware(['auth', 'verified', 'role:super_admin,admin_sd,admin_paud,admin_smp,kepala_sekolah,waka'])->group(function () {
@@ -430,6 +431,12 @@ Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::post('leave-requests/decision', [\App\Http\Controllers\Api\HrdApiController::class, 'leaveDecision']);
     Route::post('leave-requests/from-hrd', [\App\Http\Controllers\Api\HrdApiController::class, 'storeLeaveFromHrd']);
     Route::get('picket-assignments', [\App\Http\Controllers\Api\HrdApiController::class, 'picketAssignments']);
+    Route::post('picket-schedules/assignments', [\App\Http\Controllers\Api\HrdApiController::class, 'storePicketAssignment']);
+    Route::delete('picket-schedules/assignments/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'destroyPicketAssignment']);
+    Route::post('picket-schedules/areas', [\App\Http\Controllers\Api\HrdApiController::class, 'storePicketArea']);
+    Route::put('picket-schedules/areas/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'updatePicketArea']);
+    Route::delete('picket-schedules/areas/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'destroyPicketArea']);
+    Route::post('picket-schedules/swaps/{id}/decision', [\App\Http\Controllers\Api\HrdApiController::class, 'picketSwapDecision']);
 });
 
 Route::middleware(['auth', 'role:super_admin'])->group(function () {

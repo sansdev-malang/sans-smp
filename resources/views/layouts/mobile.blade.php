@@ -477,11 +477,22 @@
                     : '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></svg>';
                 clearTimeout(_mobileToastTimer);
                 toast.classList.remove('hidden');
-                requestAnimationFrame(() => { toast.classList.remove('-translate-y-4', 'opacity-0'); toast.classList.add('translate-y-0', 'opacity-100'); });
+                toast.style.display = 'flex';
+                toast.style.zIndex = '99999';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-12px)';
+                requestAnimationFrame(() => {
+                    toast.classList.remove('-translate-y-4', 'opacity-0');
+                    toast.classList.add('translate-y-0', 'opacity-100');
+                    toast.style.opacity = '1';
+                    toast.style.transform = 'translateY(0)';
+                });
                 _mobileToastTimer = setTimeout(() => {
                     toast.classList.remove('translate-y-0', 'opacity-100');
                     toast.classList.add('-translate-y-4', 'opacity-0');
-                    setTimeout(() => toast.classList.add('hidden'), 200);
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-12px)';
+                    setTimeout(() => { toast.classList.add('hidden'); toast.style.display = 'none'; }, 200);
                 }, 4000);
             };
             window.showToast = (msg, type = 'info') => window.showMobileToast(type === 'error' ? 'Perhatian' : 'Info', msg, type);
@@ -731,6 +742,7 @@
         @if(session('success'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Berhasil!', @json(session('success')), 'success'));</script>@endif
         @if(session('error'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Perhatian', @json(session('error')), 'error'));</script>@endif
         @if(session('info'))<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Info', @json(session('info')), 'info'));</script>@endif
+        @if(isset($errors) && $errors->any())<script>document.addEventListener('DOMContentLoaded', () => showMobileToast('Gagal Validasi', @json(implode(' ', $errors->all())), 'error'));</script>@endif
         @include('partials.searchable-select')
         @include('partials.photo-popup')
         @include('partials.evaluation-consent-modal')

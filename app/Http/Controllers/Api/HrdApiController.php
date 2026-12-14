@@ -1127,32 +1127,55 @@ class HrdApiController extends Controller
     }
 
     /**
-     * Get all picket schedules and approved picket swaps for HRD attendance & bonus calculation.
+     * Get all picket schedules, areas, and swaps for HRD attendance, bonus calculation, and picket management.
      */
     public function picketAssignments(Request $request)
     {
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
 
+        $academicYears = \App\Models\AcademicYear::orderByDesc('start_date')
+            ->get(['id', 'name', 'start_date', 'end_date', 'is_active'])
+            ->unique('name')
+            ->values();
+        $activeAcademicYear = $academicYears->firstWhere('is_active', true) ?? $academicYears->first();
+
+        $selectedAcademicYearId = $request->input('academic_year_id');
+        $selectedAcademicYear = $selectedAcademicYearId
+            ? (\App\Models\AcademicYear::find($selectedAcademicYearId) ?? $activeAcademicYear)
+            : null;
+
         // Fetch regular weekly picket schedules with active areas
         $schedulesQuery = \App\Models\PicketSchedule::with(['picketArea', 'employee'])
-            ->whereHas('picketArea', function($q) {
+            ->whereHas('picketArea', function ($q) {
                 $q->where('is_active', true);
             });
 
         if ($startDate && $endDate) {
-            $schedulesQuery->where(function($q) use ($startDate, $endDate) {
-                $q->where(function($sq) use ($startDate, $endDate) {
+            $schedulesQuery->where(function ($q) use ($startDate, $endDate) {
+                $q->where(function ($sq) use ($endDate) {
                     $sq->whereNull('start_date')
-                       ->orWhere('start_date', '<=', $endDate);
-                })->where(function($sq) use ($startDate) {
+                        ->orWhere('start_date', '<=', $endDate);
+                })->where(function ($sq) use ($startDate) {
                     $sq->whereNull('end_date')
-                       ->orWhere('end_date', '>=', $startDate);
+                        ->orWhere('end_date', '>=', $startDate);
+                });
+            });
+        } elseif ($selectedAcademicYear && $selectedAcademicYear->start_date && $selectedAcademicYear->end_date) {
+            $ayStart = $selectedAcademicYear->start_date->format('Y-m-d');
+            $ayEnd = $selectedAcademicYear->end_date->format('Y-m-d');
+            $schedulesQuery->where(function ($q) use ($ayStart, $ayEnd) {
+                $q->where(function ($sq) use ($ayEnd) {
+                    $sq->whereNull('start_date')
+                        ->orWhere('start_date', '<=', $ayEnd);
+                })->where(function ($sq) use ($ayStart) {
+                    $sq->whereNull('end_date')
+                        ->orWhere('end_date', '>=', $ayStart);
                 });
             });
         }
 
-        $schedules = $schedulesQuery->get()->map(function($s) {
+        $schedules = $schedulesQuery->get()->map(function ($s) {
             $startTime = $s->picketArea->start_time ? substr($s->picketArea->start_time, 0, 5) : '06:30';
             $endTime = $s->picketArea->end_time ? substr($s->picketArea->end_time, 0, 5) : '07:00';
             return [
@@ -1173,15 +1196,7 @@ class HrdApiController extends Controller
             ];
         });
 
-        // Fetch approved swaps in date range (if provided)
-        $swapsQuery = \App\Models\PicketSwap::with(['requester', 'targetEmployee'])->where('status', 'approved');
-        if ($startDate && $endDate) {
-            $swapsQuery->where(function($q) use ($startDate, $endDate) {
-                $q->whereBetween('requested_date', [$startDate, $endDate])
-                  ->orWhereBetween('target_date', [$startDate, $endDate]);
-            });
-        }
-        $swaps = $swapsQuery->get()->map(function($sw) {
+        $mapSwap = function ($sw) {
             return [
                 'id' => $sw->id,
                 'requester_id' => $sw->requester_id,
@@ -1192,15 +1207,271 @@ class HrdApiController extends Controller
                 'target_date' => $sw->target_date ? $sw->target_date->format('Y-m-d') : null,
                 'status' => $sw->status,
                 'notes' => $sw->notes,
+                'created_at' => $sw->created_at ? $sw->created_at->toIso8601String() : null,
             ];
-        });
+        };
+
+        // Keep 'swaps' strictly for approved swaps (backward compatible with attendance & bonus calculation)
+        $swapsQuery = \App\Models\PicketSwap::with(['requester', 'targetEmployee'])->where('status', 'approved');
+        if ($startDate && $endDate) {
+            $swapsQuery->where(function ($q) use ($startDate, $endDate) {
+                $q->whereBetween('requested_date', [$startDate, $endDate])
+                    ->orWhereBetween('target_date', [$startDate, $endDate]);
+            });
+        }
+        $swaps = $swapsQuery->get()->map($mapSwap);
+
+        $allSwaps = \App\Models\PicketSwap::with(['requester', 'targetEmployee'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map($mapSwap);
+
+        $areas = \App\Models\PicketArea::withCount('schedules')
+            ->orderBy('id')
+            ->get()
+            ->map(function ($area) {
+                $startTime = $area->start_time ? substr($area->start_time, 0, 5) : '06:30';
+                $endTime = $area->end_time ? substr($area->end_time, 0, 5) : '07:00';
+                return [
+                    'id' => $area->id,
+                    'name' => $area->name,
+                    'jobs' => $area->jobs,
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                    'duty_hours' => $area->duty_hours ?: "{$startTime} - {$endTime}",
+                    'is_active' => (bool) $area->is_active,
+                    'schedules_count' => (int) ($area->schedules_count ?? 0),
+                ];
+            });
 
         return response()->json([
             'success' => true,
             'data' => [
                 'schedules' => $schedules,
                 'swaps' => $swaps,
+                'all_swaps' => $allSwaps,
+                'areas' => $areas,
+                'academic_years' => $academicYears->map(fn ($y) => [
+                    'id' => $y->id,
+                    'name' => $y->name,
+                    'start_date' => $y->start_date?->format('Y-m-d'),
+                    'end_date' => $y->end_date?->format('Y-m-d'),
+                    'is_active' => (bool) $y->is_active,
+                ]),
+                'active_academic_year_id' => $activeAcademicYear?->id,
             ]
+        ]);
+    }
+
+    /**
+     * Store or update a picket assignment initiated from central HRD.
+     */
+    public function storePicketAssignment(Request $request)
+    {
+        $validated = $request->validate([
+            'picket_area_id' => 'required|exists:picket_areas,id',
+            'day_of_week' => 'required|integer|between:1,6',
+            'employee_id' => 'required|exists:employees,id',
+            'academic_year_id' => 'nullable|exists:academic_years,id',
+        ]);
+
+        $year = ! empty($validated['academic_year_id'])
+            ? \App\Models\AcademicYear::find($validated['academic_year_id'])
+            : \App\Models\AcademicYear::where('is_active', true)->first();
+
+        $yearStartDate = $year?->start_date ? $year->start_date->format('Y-m-d') : '2026-07-01';
+        $endDate = $year?->end_date ? $year->end_date->format('Y-m-d') : '2027-06-30';
+
+        $employee = Employee::findOrFail($validated['employee_id']);
+        $empTaskStart = $employee->task_start_date
+            ? Carbon::parse($employee->task_start_date)->format('Y-m-d')
+            : null;
+        $startDate = ($empTaskStart && $empTaskStart > $yearStartDate)
+            ? $empTaskStart
+            : $yearStartDate;
+
+        $schedule = \App\Models\PicketSchedule::updateOrCreate(
+            [
+                'picket_area_id' => $validated['picket_area_id'],
+                'day_of_week' => $validated['day_of_week'],
+                'employee_id' => $validated['employee_id'],
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            [
+                'picket_area_id' => $validated['picket_area_id'],
+                'day_of_week' => $validated['day_of_week'],
+                'employee_id' => $validated['employee_id'],
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ]
+        );
+
+        \Illuminate\Support\Facades\Cache::forget('user_has_picket_' . $validated['employee_id']);
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jadwal piket berhasil disimpan.',
+            'data' => $schedule->load(['employee', 'picketArea']),
+        ]);
+    }
+
+    /**
+     * Delete a picket assignment initiated from central HRD.
+     */
+    public function destroyPicketAssignment($id)
+    {
+        $schedule = \App\Models\PicketSchedule::findOrFail($id);
+        $empId = $schedule->employee_id;
+        $schedule->delete();
+
+        \Illuminate\Support\Facades\Cache::forget('user_has_picket_' . $empId);
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Penugasan piket berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Store a new picket area initiated from central HRD.
+     */
+    public function storePicketArea(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'jobs' => 'nullable|string',
+            'start_time' => 'nullable|string',
+            'end_time' => 'nullable|string',
+            'duty_hours' => 'nullable|string|max:100',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $startTime = ! empty($validated['start_time']) ? substr($validated['start_time'], 0, 5) : '06:30';
+        $endTime = ! empty($validated['end_time']) ? substr($validated['end_time'], 0, 5) : '07:00';
+        $validated['start_time'] = $startTime;
+        $validated['end_time'] = $endTime;
+        $validated['duty_hours'] = ! empty($validated['duty_hours']) ? $validated['duty_hours'] : "{$startTime} - {$endTime}";
+        $validated['is_active'] = array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true;
+
+        $area = \App\Models\PicketArea::create($validated);
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Area piket baru berhasil ditambahkan.',
+            'data' => $area,
+        ]);
+    }
+
+    /**
+     * Update a picket area initiated from central HRD.
+     */
+    public function updatePicketArea(Request $request, $id)
+    {
+        $area = \App\Models\PicketArea::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'jobs' => 'nullable|string',
+            'start_time' => 'nullable|string',
+            'end_time' => 'nullable|string',
+            'duty_hours' => 'nullable|string|max:100',
+            'is_active' => 'required|boolean',
+        ]);
+
+        $startTime = ! empty($validated['start_time']) ? substr($validated['start_time'], 0, 5) : ($area->start_time ? substr($area->start_time, 0, 5) : '06:30');
+        $endTime = ! empty($validated['end_time']) ? substr($validated['end_time'], 0, 5) : ($area->end_time ? substr($area->end_time, 0, 5) : '07:00');
+        $validated['start_time'] = $startTime;
+        $validated['end_time'] = $endTime;
+        $validated['duty_hours'] = ! empty($validated['duty_hours']) ? $validated['duty_hours'] : "{$startTime} - {$endTime}";
+
+        $area->update($validated);
+        foreach ($area->schedules()->pluck('employee_id')->unique() as $empId) {
+            \Illuminate\Support\Facades\Cache::forget('user_has_picket_' . $empId);
+        }
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data area piket berhasil diperbarui.',
+            'data' => $area,
+        ]);
+    }
+
+    /**
+     * Delete a picket area initiated from central HRD.
+     */
+    public function destroyPicketArea($id)
+    {
+        $area = \App\Models\PicketArea::findOrFail($id);
+        $empIds = $area->schedules()->pluck('employee_id')->unique();
+        $area->delete();
+
+        foreach ($empIds as $empId) {
+            \Illuminate\Support\Facades\Cache::forget('user_has_picket_' . $empId);
+        }
+        $this->invalidateDashboardCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Area piket berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Approve or reject a picket swap request from central HRD.
+     */
+    public function picketSwapDecision(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'decision' => 'required|in:approve,reject',
+        ]);
+
+        $swap = \App\Models\PicketSwap::findOrFail($id);
+
+        if ($validated['decision'] === 'approve') {
+            if ($swap->status !== 'approved_by_target') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Permohonan tukar piket harus disetujui terlebih dahulu oleh guru pengganti.',
+                ], 422);
+            }
+
+            $swap->update([
+                'status' => 'approved',
+                'approved_by_id' => null,
+            ]);
+            $type = 'approved';
+            $message = 'Permohonan tukar jadwal piket berhasil disetujui.';
+        } else {
+            if (! in_array($swap->status, ['pending', 'approved_by_target'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya permohonan berstatus menunggu yang dapat ditolak.',
+                ], 422);
+            }
+
+            $swap->update(['status' => 'rejected']);
+            $type = 'rejected';
+            $message = 'Permohonan tukar jadwal piket berhasil ditolak.';
+        }
+
+        $this->invalidateDashboardCache();
+
+        try {
+            $users = \App\Models\User::whereIn('employee_id', [$swap->requester_id, $swap->target_employee_id])->get();
+            \Illuminate\Support\Facades\Notification::send($users, new \App\Notifications\PicketSwapNotification($swap, $type));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Failed sending HRD picket swap notification: " . $e->getMessage());
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => $swap,
         ]);
     }
 

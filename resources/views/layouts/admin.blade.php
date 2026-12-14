@@ -575,8 +575,11 @@
 
                 toast.classList.remove('translate-y-0', 'opacity-100');
                 toast.classList.add('translate-y-4', 'opacity-0');
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(12px)';
                 setTimeout(() => {
                     toast.classList.add('hidden');
+                    toast.style.display = 'none';
                 }, 300);
             }
 
@@ -586,9 +589,8 @@
                 const titleEl = document.getElementById('toast-title');
                 const messageEl = document.getElementById('toast-message');
                 const iconBg = document.getElementById('toast-icon-bg');
-                const icon = document.getElementById('toast-icon');
-                
-                if (!toast || !titleEl || !messageEl || !iconBg || !icon) return;
+
+                if (!toast || !titleEl || !messageEl || !iconBg) return;
 
                 let title = 'Notifikasi';
                 let message = '';
@@ -617,28 +619,30 @@
 
                 if (type === 'success') {
                     iconBg.className = 'w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center shrink-0';
-                    icon.setAttribute('data-lucide', 'check');
+                    iconBg.innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></svg>';
                 } else if (type === 'error') {
                     iconBg.className = 'w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60 flex items-center justify-center shrink-0';
-                    icon.setAttribute('data-lucide', 'alert-triangle');
+                    iconBg.innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01"/></svg>';
                 } else if (type === 'warning') {
                     iconBg.className = 'w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center shrink-0';
-                    icon.setAttribute('data-lucide', 'alert-circle');
+                    iconBg.innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01"/></svg>';
                 } else {
                     iconBg.className = 'w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0';
-                    icon.setAttribute('data-lucide', 'info');
-                }
-
-                if (window.lucide) {
-                    window.lucide.createIcons();
+                    iconBg.innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/></svg>';
                 }
 
                 if (toastTimeout) clearTimeout(toastTimeout);
 
                 toast.classList.remove('hidden');
+                toast.style.display = 'flex';
+                toast.style.zIndex = '99999';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(12px)';
                 requestAnimationFrame(() => {
                     toast.classList.remove('translate-y-4', 'opacity-0');
                     toast.classList.add('translate-y-0', 'opacity-100');
+                    toast.style.opacity = '1';
+                    toast.style.transform = 'translateY(0)';
                 });
 
                 toastTimeout = setTimeout(() => {
