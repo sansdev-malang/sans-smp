@@ -1855,5 +1855,106 @@ class HrdApiController extends Controller
         \Illuminate\Support\Facades\Cache::forget('hrd_bonus_report_' . $unitId . '_' . $currentMonth);
         \Illuminate\Support\Facades\Cache::forget('hrd_bonus_report_' . $unitId . '_' . $nextMonth);
     }
+
+    /**
+     * Daftar sesi pengguna aktif/online unit dari tabel sessions.
+     */
+    public function onlineUsers(Request $request)
+    {
+        $minutes = max(1, min(1440, (int) $request->query('minutes', 5)));
+        $nowTs = Carbon::now('Asia/Jakarta')->timestamp;
+        $cutoffTs = $nowTs - ($minutes * 60);
+
+        $rows = \Illuminate\Support\Facades\DB::table('sessions as s')
+            ->join('users as u', 'u.id', '=', 's.user_id')
+            ->leftJoin('employees as e', 'e.id', '=', 'u.employee_id')
+            ->whereNotNull('s.user_id')
+            ->where('s.last_activity', '>=', $cutoffTs)
+            ->orderByDesc('s.last_activity')
+            ->select([
+                's.id as session_id',
+                's.user_id',
+                'u.name',
+                'u.email',
+                'u.role',
+                'u.employee_id',
+                'e.id as emp_id',
+                'e.status as emp_status',
+                'e.notes as emp_notes',
+                's.ip_address',
+                's.user_agent',
+                's.last_activity',
+            ])
+            ->get()
+            ->map(function ($row) use ($nowTs) {
+                $lastTs = (int) $row->last_activity;
+
+                return [
+                    'session_id' => (string) $row->session_id,
+                    'user_id' => (int) $row->user_id,
+                    'name' => (string) $row->name,
+                    'email' => (string) $row->email,
+                    'role' => (string) ($row->role ?? ''),
+                    'employee_id' => $row->employee_id ? (int) $row->employee_id : null,
+                    'has_employee_link' => ! empty($row->employee_id),
+                    'employee_exists' => $row->employee_id ? ($row->emp_id !== null) : false,
+                    'employee_status' => $row->emp_status ? (string) $row->emp_status : null,
+                    'employee_notes' => $row->emp_notes ? (string) $row->emp_notes : null,
+                    'ip_address' => (string) ($row->ip_address ?? '-'),
+                    'user_agent' => (string) ($row->user_agent ?? ''),
+                    'last_activity' => $lastTs,
+                    'seconds_ago' => max(0, $nowTs - $lastTs),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => $rows,
+            'meta' => [
+                'minutes' => $minutes,
+                'server_time' => $nowTs,
+                'total' => $rows->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * Hapus sesi tertentu atau seluruh sesi user (Force Logout dari HRD Super Admin).
+     */
+    public function forceLogoutSession(Request $request)
+    {
+        $validated = $request->validate([
+            'session_id' => 'nullable|string|max:120',
+            'user_id' => 'nullable|integer',
+        ]);
+
+        $sessionId = trim((string) ($validated['session_id'] ?? ''));
+        $userId = isset($validated['user_id']) ? (int) $validated['user_id'] : 0;
+
+        if ($sessionId === '' && $userId <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Parameter session_id atau user_id wajib diisi.',
+            ], 422);
+        }
+
+        $query = \Illuminate\Support\Facades\DB::table('sessions');
+        if ($sessionId !== '') {
+            $query->where('id', $sessionId);
+        } else {
+            $query->where('user_id', $userId);
+        }
+
+        $deleted = $query->delete();
+
+        return response()->json([
+            'success' => true,
+            'deleted_count' => $deleted,
+            'message' => $deleted > 0
+                ? "Berhasil mengeluarkan {$deleted} sesi aktif."
+                : 'Sesi sudah berakhir atau tidak ditemukan.',
+        ]);
+    }
 }
 

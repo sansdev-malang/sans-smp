@@ -39,6 +39,7 @@
                     'settings' => 'Setting App',
                     'users.index' => 'Setting User',
                     'system-logs.index' => 'Log System',
+                    'online-users.index' => 'Pengguna Online',
                     'teachers.index' => 'Data Guru',
                     'employees.index' => 'Data Pegawai',
                     'announcements.index' => 'Pengumuman',

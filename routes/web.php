@@ -437,6 +437,8 @@ Route::middleware('hrd.api')->prefix('api/v1/hrd')->group(function () {
     Route::put('picket-schedules/areas/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'updatePicketArea']);
     Route::delete('picket-schedules/areas/{id}', [\App\Http\Controllers\Api\HrdApiController::class, 'destroyPicketArea']);
     Route::post('picket-schedules/swaps/{id}/decision', [\App\Http\Controllers\Api\HrdApiController::class, 'picketSwapDecision']);
+    Route::get('online-users', [\App\Http\Controllers\Api\HrdApiController::class, 'onlineUsers']);
+    Route::post('online-users/force-logout', [\App\Http\Controllers\Api\HrdApiController::class, 'forceLogoutSession']);
 });
 
 Route::middleware(['auth', 'role:super_admin'])->group(function () {
@@ -448,6 +450,10 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
     Route::get('system-logs/download', [\App\Http\Controllers\SystemLogController::class, 'download'])->name('system-logs.download');
     Route::post('system-logs/clear', [\App\Http\Controllers\SystemLogController::class, 'clear'])->name('system-logs.clear');
     Route::delete('system-logs/delete', [\App\Http\Controllers\SystemLogController::class, 'destroy'])->name('system-logs.destroy');
+
+    // Online Users Monitor (Super Admin only)
+    Route::get('online-users', [\App\Http\Controllers\OnlineUserController::class, 'index'])->name('online-users.index');
+    Route::post('online-users/force-logout', [\App\Http\Controllers\OnlineUserController::class, 'forceLogout'])->name('online-users.force-logout');
 });
 
 Route::get('/ui-mode/{mode}', function (\Illuminate\Http\Request $request, string $mode) {
