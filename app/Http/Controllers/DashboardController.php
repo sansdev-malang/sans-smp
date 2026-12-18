@@ -789,7 +789,7 @@ class DashboardController extends Controller
                 $picketAreaName = null;
                 $picketDutyHours = null;
 
-                if ($picketSchedule) {
+                if ($picketSchedule && !($isOffDay && !$hasAttended)) {
                     $inRange = true;
                     if ($picketSchedule->start_date && $dateCarbon->lt($picketSchedule->start_date)) {
                         $inRange = false;
@@ -955,8 +955,11 @@ class DashboardController extends Controller
             $myTodayAttendance['shift_name'] = $todayEntry['shift_name'] ?? null;
             $myTodayAttendance['shift_start'] = !empty($todayEntry['shift_start']) ? substr((string) $todayEntry['shift_start'], 0, 5) : null;
             $myTodayAttendance['shift_end'] = !empty($todayEntry['shift_end']) ? substr((string) $todayEntry['shift_end'], 0, 5) : null;
-            $myTodayAttendance['is_off'] = empty($ci) && in_array(strtolower((string) ($st ?? '')), ['off', 'libur'], true);
-            $myTodayAttendance['is_picket'] = !empty($todayEntry['is_picket']);
+            $myTodayAttendance['is_off'] = empty($ci) && in_array(strtolower(trim((string) ($st ?? ''))), ['off', 'libur', 'reward libur', 'libur resmi', 'libur nasional'], true);
+            $myTodayAttendance['is_picket'] = !empty($todayEntry['is_picket']) && !$myTodayAttendance['is_off'];
+            if ($myTodayAttendance['is_off']) {
+                $myPicketToday = null;
+            }
         }
 
         $appAttendanceState = null;

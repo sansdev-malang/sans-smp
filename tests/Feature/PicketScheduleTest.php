@@ -239,3 +239,72 @@ test('admin can clone previous academic year picket schedules', function () {
         ->first();
     expect($cloned)->not->toBeNull();
 });
+
+test('employee dashboard suppresses picket badge and today picket widget on OFF day', function () {
+    $today = Carbon::create(2026, 12, 18, 9, 0, 0, 'Asia/Jakarta'); // Friday (dayOfWeek = 5)
+    Carbon::setTestNow($today);
+
+    try {
+        $teacher = Employee::factory()->create(['unit' => 'smp', 'status' => 'Active']);
+        $user = User::factory()->create(['role' => 'employee', 'employee_id' => $teacher->id]);
+
+        $area = PicketArea::create([
+            'name' => 'Gerbang Utama SMP',
+            'duty_hours' => '06.30 - 07.00',
+            'is_active' => true,
+        ]);
+
+        // Routine picket every Thursday (4) & Friday (5)
+        foreach ([4, 5] as $dow) {
+            PicketSchedule::create([
+                'picket_area_id' => $area->id,
+                'day_of_week' => $dow,
+                'employee_id' => $teacher->id,
+            ]);
+        }
+
+        \Illuminate\Support\Facades\Http::fake([
+            '*/api/bonus-reports*' => \Illuminate\Support\Facades\Http::response([
+                'success' => true,
+                'data' => [[
+                    'employee' => ['id' => $teacher->id, 'name' => $teacher->name],
+                    'daily_details' => [
+                        '2026-12-17' => ['status' => 'Alpa', 'shift_name' => 'Piket: Gerbang Utama SMP', 'is_picket' => true],
+                        '2026-12-18' => ['status' => 'Off', 'shift_name' => 'Khusus Libur Jumat', 'is_picket' => false],
+                    ],
+                ]],
+            ], 200),
+            '*/api/attendance-matrix*' => \Illuminate\Support\Facades\Http::response([
+                'success' => true,
+                'cutoff_date' => 25,
+                'data' => [[
+                    'employee' => ['id' => $teacher->id, 'name' => $teacher->name],
+                    'daily_details' => [
+                        '2026-12-17' => ['status' => 'Alpa', 'shift_name' => 'Piket: Gerbang Utama SMP', 'is_picket' => true],
+                        '2026-12-18' => ['status' => 'Off', 'shift_name' => 'Khusus Libur Jumat', 'is_picket' => false],
+                    ],
+                ]],
+            ], 200),
+            '*/api/employee-attendance/status*' => \Illuminate\Support\Facades\Http::response([
+                'success' => true,
+                'data' => null,
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+        $response->assertOk();
+
+        $myToday = $response->viewData('myTodayAttendance');
+        expect($myToday['is_off'])->toBeTrue();
+        expect($myToday['is_picket'])->toBeFalse();
+        expect($response->viewData('myPicketToday'))->toBeNull();
+
+        $calendarDays = collect($response->viewData('myCalendarDays'))->keyBy('date');
+        expect($calendarDays['2026-12-18']['type'])->toBe('off');
+        expect($calendarDays['2026-12-18']['short_label'])->toBe('OFF');
+        expect($calendarDays['2026-12-18']['is_picket'])->toBeFalse();
+        expect($calendarDays['2026-12-17']['is_picket'])->toBeTrue();
+    } finally {
+        Carbon::setTestNow();
+    }
+});
